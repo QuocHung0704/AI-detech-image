@@ -9,7 +9,7 @@ import { loadImage } from "@/lib/mockAnalyze";
 import { renderAnnotated } from "@/lib/annotate";
 
 const W = 6;
-const GRID = 160;
+const GRID = 120;
 
 interface Model {
   geo: THREE.PlaneGeometry;
@@ -193,7 +193,7 @@ export default function Terrain3DView({ imageUrl, regions }: { imageUrl: string;
     <div className="relative h-[460px] w-full sm:h-[560px]">
       {model ? (
         <>
-          <Canvas dpr={[1, 1.75]} camera={{ position: [0, 5.4, 6.2], fov: 42 }} gl={{ antialias: true, alpha: true }}>
+          <Canvas dpr={[1, 1.5]} camera={{ position: [0, 5.4, 6.2], fov: 42 }} gl={{ antialias: true, alpha: true }}>
             <Scene model={model} labels={labels} />
           </Canvas>
           {model.tubes.map((t, i) => (
