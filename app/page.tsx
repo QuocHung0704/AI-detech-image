@@ -21,19 +21,6 @@ const STEPS = [
   { icon: ScanSearch, title: "Khoanh vùng & kết luận", text: "Vùng sạt lở được khoanh đỏ, kèm mức độ nguy hiểm và khuyến nghị xử lý." },
 ];
 
-const STACK = [
-  { name: "Spring Boot 3", role: "Backend API" },
-  { name: "PyTorch", role: "Mô hình AI" },
-  { name: "FastAPI", role: "Dịch vụ suy luận" },
-  { name: "Next.js", role: "Giao diện web" },
-  { name: "PostgreSQL", role: "Cơ sở dữ liệu" },
-  { name: "MinIO / S3", role: "Lưu trữ ảnh" },
-  { name: "Docker", role: "Triển khai" },
-  { name: "Three.js", role: "Hiển thị 3D" },
-];
-
-const HERO_POLY = "0.479,0.2 0.535,0.25 0.62,0.52 0.7,0.88 0.52,0.93 0.33,0.88 0.42,0.52 0.46,0.26";
-
 function SectionTitle({ kicker, title, sub }: { kicker: string; title: React.ReactNode; sub?: string }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
@@ -174,14 +161,25 @@ export default function Home() {
                   Đường bao đỏ bám theo hình dạng thực tế của vùng sạt, hiển thị độ tin cậy và diện tích của từng vùng.
                 </p>
               </div>
-              <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/10">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/samples/doi-nui.svg" alt="Minh hoạ khoanh vùng" className="block w-full" />
-                <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                  <polygon points={HERO_POLY} fill="#ef4444" fillOpacity="0.3" />
-                  <polygon points={HERO_POLY} fill="none" stroke="#ef4444" strokeWidth="2.5" strokeDasharray="8 5" vectorEffect="non-scaling-stroke" className="animate-dash" />
-                </svg>
-                <div className="absolute inset-x-0 h-12 animate-scan bg-linear-to-b from-transparent via-emerald-300/30 to-transparent" />
+              <div className="space-y-2.5 rounded-2xl bg-black/30 p-4 ring-1 ring-white/5">
+                {[
+                  { name: "Vùng 1", conf: 94, area: 13.7 },
+                  { name: "Vùng 2", conf: 88, area: 6.2 },
+                  { name: "Vùng 3", conf: 81, area: 2.4 },
+                ].map((r) => (
+                  <div key={r.name} className="rounded-xl bg-white/[0.03] px-3 py-2.5 ring-1 ring-white/5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="flex items-center gap-2 font-medium">
+                        <span className="size-3 rounded-sm border-2 border-red-500 bg-red-500/30 shadow-[0_0_8px_rgba(239,68,68,0.7)]" />
+                        {r.name}
+                      </span>
+                      <span className="tabular-nums text-zinc-300">{r.conf}% tin cậy</span>
+                    </div>
+                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/5">
+                      <div className="h-full rounded-full bg-linear-to-r from-red-500 to-orange-400" style={{ width: `${(r.area / 15) * 100}%` }} />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </TiltCard>
@@ -282,19 +280,6 @@ export default function Home() {
               );
             })}
           </div>
-        </div>
-      </section>
-
-      {/* ============ CÔNG NGHỆ ============ */}
-      <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
-        <SectionTitle kicker="Nền tảng" title={<>Công nghệ <span className="text-gradient">tin cậy</span></>} sub="Kiến trúc tách lớp: Spring Boot điều phối nghiệp vụ, dịch vụ AI chạy mô hình học sâu chuyên biệt." />
-        <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {STACK.map((s) => (
-            <div key={s.name} className="glass rounded-2xl px-5 py-4 transition hover:-translate-y-0.5">
-              <p className="font-semibold">{s.name}</p>
-              <p className="text-xs text-zinc-500">{s.role}</p>
-            </div>
-          ))}
         </div>
       </section>
 

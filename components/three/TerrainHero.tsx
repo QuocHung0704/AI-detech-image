@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -62,7 +62,7 @@ const C = {
 };
 
 function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(12, 12, 150, 150);
+  const geo = new THREE.PlaneGeometry(12, 12, 100, 100);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
@@ -105,8 +105,8 @@ function buildOutline() {
   }
   const curve = new THREE.CatmullRomCurve3(pts, true);
   return {
-    core: new THREE.TubeGeometry(curve, 300, 0.022, 8, true),
-    glow: new THREE.TubeGeometry(curve, 300, 0.06, 8, true),
+    core: new THREE.TubeGeometry(curve, 160, 0.022, 8, true),
+    glow: new THREE.TubeGeometry(curve, 160, 0.06, 8, true),
   };
 }
 
@@ -122,8 +122,8 @@ function Scene({ labelRef }: { labelRef: RefObject<HTMLDivElement | null> }) {
   const outline = useMemo(() => buildOutline(), []);
   const scarY = useMemo(() => heightAt(SCAR.x, SCAR.z), []);
   const dust = useMemo(() => {
-    const arr = new Float32Array(500 * 3);
-    for (let i = 0; i < 500; i++) {
+    const arr = new Float32Array(300 * 3);
+    for (let i = 0; i < 300; i++) {
       arr[i * 3] = (hash(i, 1.3) - 0.5) * 12;
       arr[i * 3 + 1] = hash(i, 7.7) * 4;
       arr[i * 3 + 2] = (hash(i, 4.1) - 0.5) * 12;
@@ -216,25 +216,60 @@ function Scene({ labelRef }: { labelRef: RefObject<HTMLDivElement | null> }) {
 
 export default function TerrainHero() {
   const labelRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [lost, setLost] = useState(false);
+
+  // Dừng vẽ khi cảnh ra khỏi màn hình để tiết kiệm GPU/pin
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "100px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <div className="absolute inset-0">
-      <Canvas
-        dpr={[1, 1.75]}
-        camera={{ position: [0, 5.6, 11.5], fov: 36 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        onCreated={({ camera }) => camera.lookAt(0, 0.9, 0)}
-      >
-        <Scene labelRef={labelRef} />
-      </Canvas>
-      <div
-        ref={labelRef}
-        className="pointer-events-none absolute left-0 top-0 whitespace-nowrap opacity-0 transition-opacity duration-500"
-      >
-        <div className="rounded-xl border border-red-400/40 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-100 shadow-[0_0_30px_-6px_rgba(239,68,68,0.8)] backdrop-blur-md">
-          <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-red-400 align-middle" />
-          Vùng sạt lở · 94%
+    <div ref={wrapRef} className="absolute inset-0">
+      {!lost && (
+        <div className={`absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
+          <Canvas
+            dpr={[1, 1.5]}
+            frameloop={inView ? "always" : "never"}
+            camera={{ position: [0, 5.6, 11.5], fov: 36 }}
+            gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+            onCreated={({ camera, gl }) => {
+              camera.lookAt(0, 0.9, 0);
+              gl.domElement.addEventListener("webglcontextlost", (ev) => {
+                ev.preventDefault();
+                setLost(true);
+              });
+              requestAnimationFrame(() => setReady(true));
+            }}
+          >
+            <Scene labelRef={labelRef} />
+          </Canvas>
+          <div
+            ref={labelRef}
+            className="pointer-events-none absolute left-0 top-0 whitespace-nowrap opacity-0 transition-opacity duration-500"
+          >
+            <div className="rounded-xl border border-red-400/40 bg-red-950/80 px-3 py-1.5 text-xs font-semibold text-red-100 shadow-[0_0_30px_-6px_rgba(239,68,68,0.8)]">
+              <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-red-400 align-middle" />
+              Vùng sạt lở · 94%
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+      {(!ready || lost) && (
+        <div className="absolute inset-0 grid place-items-center">
+          {lost ? (
+            <p className="rounded-full bg-black/60 px-4 py-2 text-sm text-zinc-300">Trình duyệt đã tạm dừng đồ hoạ 3D — tải lại trang để xem.</p>
+          ) : (
+            <div className="size-10 animate-spin rounded-full border-2 border-emerald-400/20 border-t-emerald-400" />
+          )}
+        </div>
+      )}
     </div>
   );
 }

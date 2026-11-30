@@ -56,16 +56,17 @@ Next.js 16.4 (App Router, `cacheComponents: true`) · React 19.3 · TypeScript �
 |---|---|
 | `app/layout.tsx` | Font Be Vietnam Pro (subset `vietnamese`), nền aurora, Header/Footer |
 | `app/globals.css` | Theme token (`ink`, `panel`, `brand`…), keyframes, class tự định nghĩa: `glass`, `ring-gradient`, `ring-spin`, `text-gradient(-alert)`, `grid-bg`, `hud-corners`, `btn-primary`, `btn-ghost` |
-| `app/page.tsx` | Trang chủ: hero 3D, số liệu, quy trình, bento tính năng, thang nguy cơ, công nghệ, CTA |
+| `app/page.tsx` | Trang chủ: hero 3D, số liệu, quy trình, bento tính năng (không dùng ảnh), thang nguy cơ, CTA. Đã bỏ mục "Công nghệ" theo yêu cầu khách |
 | `app/analyze/page.tsx` → `components/AnalyzeClient.tsx` | Luồng: idle → ready → analyzing → done (stepper, tải PNG kết quả, lưu lịch sử) |
 | `app/history/page.tsx` → `components/HistoryClient.tsx` | Thống kê, biểu đồ phân bố, lọc theo mức; dữ liệu mẫu + localStorage (`landslide-history`) |
 | `components/UploadDropzone.tsx` | Kéo thả / chọn ảnh (JPG/PNG/WebP ≤10MB) + 3 ảnh mẫu |
 | `components/AnalysisProgress.tsx` | Màn hình quét radar + 4 bước |
 | `components/ResultViewer.tsx` | Tab Ảnh gốc / Khoanh vùng (SVG polygon, viewBox 0..1) / Mô hình 3D |
 | `components/RiskSummary.tsx` | Badge mức độ, gauge %, chỉ số, nhận định, khuyến nghị, danh sách vùng |
+| `components/Header.tsx` | Thanh menu dạng viên thuốc, nền đặc + đổ bóng khi cuộn (`scrolled`) để không lẫn nội dung |
 | `components/TiltCard.tsx` | Thẻ nghiêng 3D theo chuột |
 | `components/Scenes.tsx` | `next/dynamic` `ssr:false` cho mọi cảnh WebGL — luôn import 3D qua đây |
-| `components/three/TerrainHero.tsx` | Địa hình low-poly procedural + vùng sạt phát sáng (trang chủ) |
+| `components/three/TerrainHero.tsx` | Địa hình low-poly procedural + vùng sạt phát sáng (trang chủ). Tối ưu: lưới 100×100, dpr ≤1.5, dừng vẽ khi ra khỏi màn hình (IntersectionObserver), hiện dần sau frame đầu, thông báo khi mất WebGL context |
 | `components/three/Terrain3DView.tsx` | Dựng ảnh upload thành địa hình 3D (độ cao giả từ độ sáng) + OrbitControls |
 | `lib/types.ts` | `AnalysisResult`, `Region`, `RiskLevel`, `HistoryItem` — **hợp đồng API** |
 | `lib/api.ts` | `analyzeImage()`: có `NEXT_PUBLIC_API_URL` → API thật, không thì mock; lưu lịch sử localStorage |
@@ -87,10 +88,13 @@ Next.js 16.4 (App Router, `cacheComponents: true`) · React 19.3 · TypeScript �
 - Lint (react-hooks mới): `useMemo(() => fn(), [])` phải là hàm inline; không `Math.random()` trong render; không setState đồng bộ trong effect.
 - Server component không dùng `new Date()` / dữ liệu động (cacheComponents). Logic trình duyệt để trong client component.
 - Font: chỉ dùng font có subset `vietnamese` (Be Vietnam Pro). Mono chỉ cho chuỗi ASCII.
+- 3D: giữ dpr ≤1.5, hạn chế số đỉnh; mỗi trang chỉ một Canvas WebGL cùng lúc.
 - Nhãn/badge đặt trên ảnh phải có nền tối đặc (vd. `bg-black/70`) — nền kính mờ bị chìm trên vùng trời sáng.
 
 ## ⚠️ Bẫy môi trường (Windows, đường dẫn có "Tài liệu")
 - Thư mục thật dùng Unicode dạng **NFD**. Tool Write/Edit chuẩn hoá sang NFC → **ghi nhầm sang một thư mục "Tài liệu" khác**. Cách làm: Write vào scratchpad rồi `Copy-Item` vào project; sửa nhỏ bằng PowerShell `[IO.File]::ReadAllText/WriteAllText` (UTF-8).
 - **Không** dùng `Get-Content`/`Set-Content` để sửa file (PS 5.1 đọc sai UTF-8 → hỏng dấu). Bash `cd` vào project bị lỗi → dùng PowerShell.
 - So sánh đường dẫn phải dùng `[string]::CompareOrdinal` (`-eq` coi NFC = NFD).
+- Dev server chạy lâu có thể giữ CSS cũ (mất `.glass`, `.btn-primary`…) sau khi `globals.css` đổi → khởi động lại `npm run dev`. Không chạy `next dev` thứ hai khi đã có server ở cổng 3000.
+- Mảng cặp chuỗi trong PowerShell: dấu phẩy ưu tiên hơn `+` → bọc biểu thức ghép trong `( )`; nên sửa từng chỗ bằng hàm riêng.
 - Kiểm tra UI: Edge headless `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless --screenshot=... --window-size=1440,900 <url>` (WebGL chạy được với `--use-angle=swiftshader --enable-unsafe-swiftshader`).
