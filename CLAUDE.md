@@ -1,0 +1,90 @@
+@AGENTS.md
+
+# GeoGuard AI — Web phát hiện sạt lở đất từ ảnh
+
+Đọc file này trước; chỉ mở file nguồn khi cần sửa đúng chỗ đó.
+
+> **Quy tắc bảo trì:** khi có thay đổi đáng kể (thêm/xoá file, đổi kiến trúc, API, công nghệ, quy ước, hoặc hoàn thành một bước lộ trình) thì **cập nhật CLAUDE.md trong cùng lượt làm việc**. Giữ ngắn gọn — chỉ ghi điều không tự suy ra được từ code.
+
+## Mục tiêu
+Người dùng upload ảnh → AI phát hiện sạt lở → **khoanh đỏ vùng sạt** trên ảnh → kết luận mức độ (5 cấp) + khuyến nghị.
+**Giai đoạn hiện tại:** bản DEMO giao diện gửi khách duyệt. AI đang **giả lập** (`lib/mockAnalyze.ts`), chưa có backend.
+Toàn bộ chữ trên UI bằng **tiếng Việt**.
+
+## Kế hoạch triển khai
+
+### Kiến trúc đích
+```
+[Next.js – repo này] --REST multipart--> [Spring Boot API] --HTTP/gRPC--> [AI service: FastAPI + PyTorch]
+                                              |
+                                  PostgreSQL (metadata, kết quả) + MinIO/S3 (ảnh gốc, ảnh overlay)
+```
+| Tầng | Công nghệ | Vai trò |
+|---|---|---|
+| Frontend | Next.js 16, TS, Tailwind 4, three.js | UI, vẽ polygon 2D/3D |
+| Backend chính | **Spring Boot 3.x, Java 21**: Web, Security + JWT, Data JPA, Validation, springdoc-openapi | Tài khoản, upload, validate, lưu trữ, lịch sử, báo cáo, gọi AI service |
+| AI service | Python **FastAPI + PyTorch**; model segmentation **U-Net / DeepLabV3+ / SegFormer** hoặc **YOLOv8-seg** | Suy luận mask/polygon + xác suất |
+| Dữ liệu train | Landslide4Sense, Bijie Landslide, CAS Landslide (+ ảnh thực tế của khách) | |
+| Lưu trữ | PostgreSQL, MinIO/S3 | |
+| Hàng đợi (khi tải lớn) | RabbitMQ / Kafka | Phân tích bất đồng bộ |
+| Triển khai | Docker Compose → VPS/K8s; frontend có thể Vercel; máy GPU cho AI | |
+
+Phương án thay thế: xuất model **ONNX** chạy thẳng trong Spring Boot (ONNX Runtime Java / DJL) — gọn hơn nhưng khó huấn luyện/debug. Mặc định chọn tách AI service Python.
+
+### Luồng xử lý
+Upload → Spring validate (định dạng, ≤10MB) & lưu ảnh → gọi AI service → nhận mask/polygon + confidence → Spring tính % diện tích, phân cấp theo ngưỡng (`lib/riskLevels.ts`: <3% Thấp, <10% Trung bình, <25% Cao, ≥25% Rất cao; 0 vùng = Không phát hiện) → sinh kết luận (template; có thể thêm LLM viết nhận định) → trả JSON → frontend vẽ viền đỏ.
+
+### Hợp đồng API (frontend đã dùng sẵn kiểu `AnalysisResult` trong `lib/types.ts`)
+- `POST /api/analyses` (multipart field `file`) → `AnalysisResult`: `{ id, imageUrl, fileName, riskLevel: NONE|LOW|MEDIUM|HIGH|CRITICAL, confidence (0..1), affectedAreaPercent, regions: [{ id, label, polygon: [x,y][] (chuẩn hoá 0..1), areaPercent, confidence }], conclusion, recommendations[], processingMs, processedAt (ISO) }`
+- Đề xuất thêm khi làm backend: `GET /api/analyses` (lịch sử, phân trang/lọc theo mức) → `HistoryItem[]`; `GET /api/analyses/{id}`; `POST /api/auth/login`.
+- Bật backend: đặt `NEXT_PUBLIC_API_URL` — `lib/api.ts` tự chuyển từ mock sang API thật; lịch sử hiện đọc localStorage, cần đổi sang `GET /api/analyses`.
+
+### Lộ trình
+- [x] **1. Demo UI** (mock AI, 2D + 3D, tiếng Việt) — chờ khách duyệt
+- [ ] **2. Dữ liệu & model:** thu thập/gán nhãn ảnh, train segmentation, đánh giá IoU/F1, đóng gói FastAPI
+- [ ] **3. Backend Spring Boot:** project riêng (đề xuất thư mục `backend/`), entity Analysis/Region/User, upload MinIO, gọi AI service, OpenAPI
+- [ ] **4. Tích hợp & kiểm thử:** nối frontend ↔ API, lịch sử từ server, đăng nhập, kiểm thử end-to-end
+- [ ] **5. Triển khai:** Docker Compose, HTTPS, bảo mật, giám sát, sao lưu
+
+## Stack & lệnh (frontend hiện có)
+Next.js 16.4 (App Router, `cacheComponents: true`) · React 19.3 · TypeScript · Tailwind CSS 4 · three.js 0.180 + @react-three/fiber 9 · lucide-react.
+- `npm run dev` → http://localhost:3000
+- `npm run lint` · `npm run build` · `npm run check:encoding` (chạy cả 3 trước khi báo xong)
+
+## Cấu trúc
+| Đường dẫn | Vai trò |
+|---|---|
+| `app/layout.tsx` | Font Be Vietnam Pro (subset `vietnamese`), nền aurora, Header/Footer |
+| `app/globals.css` | Theme token (`ink`, `panel`, `brand`…), keyframes, class tự định nghĩa: `glass`, `ring-gradient`, `ring-spin`, `text-gradient(-alert)`, `grid-bg`, `hud-corners`, `btn-primary`, `btn-ghost` |
+| `app/page.tsx` | Trang chủ: hero 3D, số liệu, quy trình, bento tính năng, thang nguy cơ, công nghệ, CTA |
+| `app/analyze/page.tsx` → `components/AnalyzeClient.tsx` | Luồng: idle → ready → analyzing → done (stepper, tải PNG kết quả, lưu lịch sử) |
+| `app/history/page.tsx` → `components/HistoryClient.tsx` | Thống kê, biểu đồ phân bố, lọc theo mức; dữ liệu mẫu + localStorage (`landslide-history`) |
+| `components/UploadDropzone.tsx` | Kéo thả / chọn ảnh (JPG/PNG/WebP ≤10MB) + 3 ảnh mẫu |
+| `components/AnalysisProgress.tsx` | Màn hình quét radar + 4 bước |
+| `components/ResultViewer.tsx` | Tab Ảnh gốc / Khoanh vùng (SVG polygon, viewBox 0..1) / Mô hình 3D |
+| `components/RiskSummary.tsx` | Badge mức độ, gauge %, chỉ số, nhận định, khuyến nghị, danh sách vùng |
+| `components/TiltCard.tsx` | Thẻ nghiêng 3D theo chuột |
+| `components/Scenes.tsx` | `next/dynamic` `ssr:false` cho mọi cảnh WebGL — luôn import 3D qua đây |
+| `components/three/TerrainHero.tsx` | Địa hình low-poly procedural + vùng sạt phát sáng (trang chủ) |
+| `components/three/Terrain3DView.tsx` | Dựng ảnh upload thành địa hình 3D (độ cao giả từ độ sáng) + OrbitControls |
+| `lib/types.ts` | `AnalysisResult`, `Region`, `RiskLevel`, `HistoryItem` — **hợp đồng API** |
+| `lib/api.ts` | `analyzeImage()`: có `NEXT_PUBLIC_API_URL` → API thật, không thì mock; lưu lịch sử localStorage |
+| `lib/mockAnalyze.ts` | AI giả: tìm pixel màu đất nâu → vùng liên thông → bao lồi → polygon |
+| `lib/riskLevels.ts` | 5 cấp, ngưỡng % diện tích, câu kết luận, khuyến nghị |
+| `lib/annotate.ts` | Vẽ ảnh + polygon đỏ lên canvas (tải PNG, thumbnail, texture 3D) |
+| `public/samples/*.svg` | 3 ảnh mẫu tự vẽ (mock cho ra: Cao 13.7% · Trung bình 6.9% · Rất cao 44.6%) |
+| `scripts/check-encoding.mjs` | Phát hiện lỗi dấu tiếng Việt / BOM |
+
+## Quy ước
+- Tọa độ polygon chuẩn hoá 0..1 theo kích thước ảnh.
+- Tailwind v4: dùng `bg-linear-to-*` (không dùng `bg-gradient-to-*`); class tự định nghĩa nằm trong `@layer components` để utility ghi đè được.
+- Lint (react-hooks mới): `useMemo(() => fn(), [])` phải là hàm inline; không `Math.random()` trong render; không setState đồng bộ trong effect.
+- Server component không dùng `new Date()` / dữ liệu động (cacheComponents). Logic trình duyệt để trong client component.
+- Font: chỉ dùng font có subset `vietnamese` (Be Vietnam Pro). Mono chỉ cho chuỗi ASCII.
+- Nhãn/badge đặt trên ảnh phải có nền tối đặc (vd. `bg-black/70`) — nền kính mờ bị chìm trên vùng trời sáng.
+
+## ⚠️ Bẫy môi trường (Windows, đường dẫn có "Tài liệu")
+- Thư mục thật dùng Unicode dạng **NFD**. Tool Write/Edit chuẩn hoá sang NFC → **ghi nhầm sang một thư mục "Tài liệu" khác**. Cách làm: Write vào scratchpad rồi `Copy-Item` vào project; sửa nhỏ bằng PowerShell `[IO.File]::ReadAllText/WriteAllText` (UTF-8).
+- **Không** dùng `Get-Content`/`Set-Content` để sửa file (PS 5.1 đọc sai UTF-8 → hỏng dấu). Bash `cd` vào project bị lỗi → dùng PowerShell.
+- So sánh đường dẫn phải dùng `[string]::CompareOrdinal` (`-eq` coi NFC = NFD).
+- Kiểm tra UI: Edge headless `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless --screenshot=... --window-size=1440,900 <url>` (WebGL chạy được với `--use-angle=swiftshader --enable-unsafe-swiftshader`).

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9eb4c2"/>
+      <stop offset="1" stop-color="#d4dde2"/>
+    </linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a66f3f"/>
+      <stop offset="1" stop-color="#7b4c29"/>
+    </linearGradient>
+    <linearGradient id="soil2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b3804f"/>
+      <stop offset="1" stop-color="#8a5a32"/>
+    </linearGradient>
+    <pattern id="forest" width="44" height="38" patternUnits="userSpaceOnUse">
+      <rect width="44" height="38" fill="#2c5629"/>
+      <circle cx="11" cy="11" r="11" fill="#3b7334"/>
+      <circle cx="32" cy="25" r="12" fill="#244a21"/>
+      <circle cx="36" cy="6" r="7" fill="#427d39"/>
+    </pattern>
+    <filter id="noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <path d="M0 80 C300 40 700 60 1200 30 L1200 620 L0 620 Z" fill="url(#forest)"/>
+  <!-- Khối sạt lớn -->
+  <path d="M120 110 C260 80 460 90 560 130 C620 260 640 420 660 620 L60 640 C80 480 90 300 120 110 Z" fill="url(#soil)"/>
+  <path d="M200 150 C210 300 220 450 200 600 M330 140 C350 300 360 460 350 610 M460 150 C490 300 520 460 540 610" stroke="#62401f" stroke-width="7" fill="none" opacity="0.6"/>
+  <!-- Khối sạt thứ hai -->
+  <path d="M800 190 C860 170 930 180 975 220 C1010 330 1020 450 1030 600 L770 610 C770 470 780 320 800 190 Z" fill="url(#soil2)"/>
+  <!-- Đá lăn -->
+  <ellipse cx="300" cy="420" rx="40" ry="22" fill="#7d7c77"/>
+  <ellipse cx="480" cy="520" rx="30" ry="16" fill="#8a8984"/>
+  <ellipse cx="900" cy="470" rx="26" ry="14" fill="#83817c"/>
+  <!-- Đường bị vùi lấp -->
+  <path d="M0 620 L1200 620 L1200 800 L0 800 Z" fill="#55595d"/>
+  <path d="M0 710 L1200 710" stroke="#f0f0f0" stroke-width="6" stroke-dasharray="50 35"/>
+  <path d="M40 630 C200 600 520 600 700 640 C650 700 300 720 40 690 Z" fill="#865a33"/>
+  <path d="M760 625 C850 605 980 605 1050 630 C1000 670 820 675 760 650 Z" fill="#8d5f37"/>
+  <rect width="1200" height="800" filter="url(#noise)" opacity="0.1"/>
+</svg>

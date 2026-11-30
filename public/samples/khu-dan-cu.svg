@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9c6d8"/>
+      <stop offset="1" stop-color="#e6edf0"/>
+    </linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b07a48"/>
+      <stop offset="1" stop-color="#83552f"/>
+    </linearGradient>
+    <pattern id="forest" width="40" height="36" patternUnits="userSpaceOnUse">
+      <rect width="40" height="36" fill="#35672f"/>
+      <circle cx="9" cy="10" r="10" fill="#438239"/>
+      <circle cx="30" cy="22" r="11" fill="#2d5928"/>
+      <circle cx="12" cy="30" r="7" fill="#4c8c40"/>
+    </pattern>
+    <filter id="noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <path d="M0 300 L250 170 L520 260 L760 120 L1000 210 L1200 150 L1200 800 L0 800 Z" fill="url(#forest)"/>
+  <!-- Ruộng bậc thang -->
+  <g fill="none" stroke-width="22" opacity="0.9">
+    <path d="M0 470 C300 430 600 470 1200 440" stroke="#7fae4e"/>
+    <path d="M0 520 C300 480 600 520 1200 490" stroke="#94bd5a"/>
+    <path d="M0 570 C300 530 600 570 1200 540" stroke="#7fae4e"/>
+  </g>
+  <!-- Vết sạt lở trên sườn -->
+  <path d="M800 170 C840 160 880 175 905 215 C940 280 960 360 975 440 C985 500 960 540 905 545 C850 548 790 535 760 500 C730 450 745 360 765 280 C775 230 780 185 800 170 Z" fill="url(#soil)"/>
+  <path d="M830 220 C840 300 850 400 860 520 M890 240 C905 330 915 420 930 520" stroke="#6d4524" stroke-width="5" fill="none" opacity="0.6"/>
+  <ellipse cx="870" cy="440" rx="20" ry="10" fill="#8b8a85"/>
+  <!-- Nhà dân -->
+  <g>
+    <rect x="160" y="610" width="140" height="90" fill="#eef0f2"/>
+    <path d="M145 615 L230 555 L315 615 Z" fill="#56687a"/>
+    <rect x="215" y="650" width="30" height="50" fill="#6b7785"/>
+    <rect x="380" y="625" width="120" height="80" fill="#e9ecee"/>
+    <path d="M368 630 L440 575 L512 630 Z" fill="#3f7c80"/>
+    <rect x="600" y="600" width="160" height="100" fill="#f1f2f3"/>
+    <path d="M585 605 L680 540 L775 605 Z" fill="#56687a"/>
+    <rect x="660" y="645" width="34" height="55" fill="#6b7785"/>
+    <rect x="860" y="630" width="130" height="80" fill="#eceef0"/>
+    <path d="M848 635 L925 580 L1002 635 Z" fill="#3f7c80"/>
+  </g>
+  <path d="M0 720 C400 705 800 705 1200 720 L1200 800 L0 800 Z" fill="#5f6468"/>
+  <rect width="1200" height="800" filter="url(#noise)" opacity="0.1"/>
+</svg>
