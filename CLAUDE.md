@@ -75,6 +75,12 @@ Next.js 16.4 (App Router, `cacheComponents: true`) · React 19.3 · TypeScript �
 | `public/samples/*.svg` | 3 ảnh mẫu tự vẽ (mock cho ra: Cao 13.7% · Trung bình 6.9% · Rất cao 44.6%) |
 | `scripts/check-encoding.mjs` | Phát hiện lỗi dấu tiếng Việt / BOM |
 
+## Quy trình Git (bắt buộc)
+- Nhánh chính: **`main`** (đã bỏ `master`). Remote: https://github.com/QuocHung0704/AI-detech-image
+- **Không commit/push thẳng lên `main`.** Mỗi lần push: cắt nhánh từ `main` mới nhất (`feat/…`, `fix/…`, `docs/…`, `chore/…`) → commit → `git push -u origin <nhánh>` → `git switch main` → `git pull` → `git merge --no-ff <nhánh>` → `git push origin main`.
+- Máy chưa có GitHub CLI (`gh`) nên merge bằng git local, không qua Pull Request.
+- Commit message: dùng `git commit -F <file>` (here-string PowerShell truyền sai tham số).
+
 ## Quy ước
 - Tọa độ polygon chuẩn hoá 0..1 theo kích thước ảnh.
 - Tailwind v4: dùng `bg-linear-to-*` (không dùng `bg-gradient-to-*`); class tự định nghĩa nằm trong `@layer components` để utility ghi đè được.
