@@ -105,7 +105,7 @@ export default function UploadDropzone({ onFile }: { onFile: (file: File) => voi
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.src} alt={s.title} className="aspect-[3/2] w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                   <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent" />
-                  <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-medium text-white ring-1 ring-white/15 backdrop-blur-md">{s.tag}</span>
+                  <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-medium text-white ring-1 ring-white/15">{s.tag}</span>
                   <span className="absolute bottom-3 right-3 translate-y-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
                     Dùng ảnh này
                   </span>

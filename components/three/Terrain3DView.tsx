@@ -228,12 +228,12 @@ export default function Terrain3DView({ imageUrl, regions }: { imageUrl: string;
               ref={(el) => {
                 labels.current[i] = el;
               }}
-              className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-lg border border-red-400/40 bg-red-500/80 px-2 py-0.5 text-xs font-semibold text-white opacity-0 shadow-lg backdrop-blur"
+              className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-lg border border-red-400/40 bg-red-500/80 px-2 py-0.5 text-xs font-semibold text-white opacity-0 shadow-lg"
             >
               {t.label}
             </div>
           ))}
-          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[11px] text-zinc-300 backdrop-blur">
+          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[11px] text-zinc-300">
             Kéo để xoay · Cuộn để phóng to
           </p>
         </>

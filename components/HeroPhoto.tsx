@@ -72,7 +72,7 @@ export default function HeroPhoto() {
 
           {/* Ô chỉ số */}
           <div className="absolute bottom-5 left-5 flex gap-2.5">
-            <div className="rounded-2xl border border-white/10 bg-black/65 px-4 py-3 backdrop-blur-md">
+            <div className="rounded-2xl border border-white/10 bg-black/80 px-4 py-3">
               <p className="text-[10px] uppercase tracking-wider text-zinc-400">Kết luận</p>
               <p className="mt-0.5 flex items-center gap-2 text-sm font-semibold" style={{ color: meta.color }}>
                 <span className="size-2 rounded-full" style={{ background: meta.color, boxShadow: `0 0 10px ${meta.color}` }} />
@@ -84,12 +84,12 @@ export default function HeroPhoto() {
                 ))}
               </div>
             </div>
-            <div className="hidden rounded-2xl border border-white/10 bg-black/65 px-4 py-3 backdrop-blur-md sm:block">
+            <div className="hidden rounded-2xl border border-white/10 bg-black/80 px-4 py-3 sm:block">
               <p className="text-[10px] uppercase tracking-wider text-zinc-400">Diện tích</p>
               <p className="text-xl font-bold tabular-nums">{AREA.toFixed(1)}%</p>
             </div>
           </div>
-          <div className="absolute bottom-5 right-5 rounded-2xl border border-white/10 bg-black/65 px-4 py-3 text-right backdrop-blur-md">
+          <div className="absolute bottom-5 right-5 rounded-2xl border border-white/10 bg-black/65 px-4 py-3 text-right">
             <p className="text-[10px] uppercase tracking-wider text-zinc-400">Độ tin cậy</p>
             <p className="text-xl font-bold tabular-nums">{(HERO.confidence * 100).toFixed(1)}%</p>
           </div>

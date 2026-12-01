@@ -134,7 +134,7 @@ export default function HistoryClient() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={i.thumbnail} alt={i.fileName} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                 <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/10 to-transparent" />
-                <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold ring-1 ring-white/15 backdrop-blur-md" style={{ color: meta.color }}><span className="size-1.5 rounded-full" style={{ background: meta.color, boxShadow: `0 0 8px ${meta.color}` }} />{meta.label}</span>
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold ring-1 ring-white/15" style={{ color: meta.color }}><span className="size-1.5 rounded-full" style={{ background: meta.color, boxShadow: `0 0 8px ${meta.color}` }} />{meta.label}</span>
                 <span className="absolute bottom-3 left-4 font-mono text-[11px] text-zinc-300">{i.id}</span>
               </div>
               <div className="p-5">

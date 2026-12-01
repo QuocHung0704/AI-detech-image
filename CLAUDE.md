@@ -48,7 +48,8 @@ Upload → Spring validate (định dạng, ≤10MB) & lưu ảnh → gọi AI s
 
 ## Stack & lệnh (frontend hiện có)
 Next.js 16.4 (App Router, `cacheComponents: true`) · React 19.3 · TypeScript · Tailwind CSS 4 · three.js 0.180 + @react-three/fiber 9 · lucide-react.
-- `npm run dev` → http://localhost:3000
+- `npm run dev` → http://localhost:3000 (chậm: biên dịch theo yêu cầu, mỗi lần chuyển tab ~0,3–0,6s, không tải trước)
+- `npm run demo` → build + chạy bản production (chuyển tab ~30–100ms). **Dùng lệnh này khi demo cho khách**
 - `npm run lint` · `npm run build` · `npm run check:encoding` (chạy cả 3 trước khi báo xong)
 
 ## Cấu trúc
@@ -63,7 +64,8 @@ Next.js 16.4 (App Router, `cacheComponents: true`) · React 19.3 · TypeScript �
 | `components/AnalysisProgress.tsx` | Màn hình quét radar + 4 bước |
 | `components/ResultViewer.tsx` | Tab Ảnh gốc / Khoanh vùng (SVG polygon, viewBox 0..1) / Mô hình 3D |
 | `components/RiskSummary.tsx` | Badge mức độ, gauge %, chỉ số, nhận định, khuyến nghị, danh sách vùng |
-| `components/Header.tsx` | Thanh menu dạng viên thuốc, nền đặc + đổ bóng khi cuộn (`scrolled`) để không lẫn nội dung |
+| `components/Header.tsx` | Thanh menu dạng viên thuốc, nền đặc + đổ bóng khi cuộn. `router.prefetch` cả 3 trang khi mở web; tab sáng ngay khi bấm nhờ `useLinkStatus` |
+| `app/loading.tsx` | Khung chờ hiện ngay khi chuyển trang |
 | `components/TiltCard.tsx` | Thẻ nghiêng 3D theo chuột |
 | `components/Scenes.tsx` | `next/dynamic` `ssr:false` cho `Result3D` (cảnh WebGL duy nhất còn lại) |
 | `components/HeroPhoto.tsx` | Hero trang chủ: ảnh thật Mud Creek (`next/image`, blur placeholder) + polygon vẽ tay, phóng chậm (`animate-kenburns`, ảnh và polygon chung một lớp), tia quét, nghiêng 3D bằng `TiltCard`. **Không dùng WebGL** vì máy khách không chạy được cảnh 3D |
@@ -91,6 +93,7 @@ Next.js 16.4 (App Router, `cacheComponents: true`) · React 19.3 · TypeScript �
 - Font: chỉ dùng font có subset `vietnamese` (Be Vietnam Pro). Mono chỉ cho chuỗi ASCII.
 - 3D: giữ dpr ≤1.5, hạn chế số đỉnh; mỗi trang chỉ một Canvas WebGL cùng lúc. Máy của khách có thể không chạy được WebGL → nội dung chính (hero, kết quả) không được phụ thuộc vào 3D; 3D chỉ là tuỳ chọn.
 - Ảnh mới phải có giấy phép dùng thương mại (ưu tiên Public domain/CC0), ghi vào `public/samples/CREDITS.md`.
+- Hiệu năng: máy khách không có tăng tốc GPU (không chạy được WebGL) → **không dùng `backdrop-filter` trên thẻ/khối lớn** (chỉ header), không tạo hoạt ảnh cho lớp blur lớn. `.glass` dùng nền đặc thay cho làm mờ.
 - Nhãn/badge đặt trên ảnh phải có nền tối đặc (vd. `bg-black/70`) — nền kính mờ bị chìm trên vùng trời sáng.
 
 ## ⚠️ Bẫy môi trường (Windows, đường dẫn có "Tài liệu")

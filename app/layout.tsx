@@ -27,9 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="relative min-h-full flex flex-col font-sans">
         {/* Nền aurora */}
         <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute -left-[20%] -top-[30%] h-[70vh] w-[70vw] animate-aurora rounded-full bg-emerald-500/[0.13] blur-[120px]" />
-          <div className="absolute -right-[15%] top-[10%] h-[60vh] w-[55vw] animate-aurora rounded-full bg-cyan-500/[0.10] blur-[120px] [animation-delay:-6s]" />
-          <div className="absolute bottom-[-30%] left-[20%] h-[60vh] w-[60vw] animate-aurora rounded-full bg-red-500/[0.06] blur-[140px] [animation-delay:-12s]" />
+          <div className="absolute -left-[20%] -top-[30%] h-[70vh] w-[70vw] rounded-full bg-emerald-500/[0.12] blur-[90px]" />
+          <div className="absolute -right-[15%] top-[10%] h-[60vh] w-[55vw] rounded-full bg-cyan-500/[0.09] blur-[90px]" />
+          <div className="absolute bottom-[-30%] left-[20%] h-[60vh] w-[60vw] rounded-full bg-red-500/[0.05] blur-[100px]" />
         </div>
         <Header />
         <main className="flex-1">{children}</main>
