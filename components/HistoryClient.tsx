@@ -8,12 +8,9 @@ import { RISK_META, RISK_ORDER } from "@/lib/riskLevels";
 import TiltCard from "./TiltCard";
 
 const SAMPLE_HISTORY: HistoryItem[] = [
-  { id: "AN-M4X2K1", fileName: "taluy-km142.jpg", thumbnail: "/samples/taluy-duong.svg", riskLevel: "CRITICAL", affectedAreaPercent: 31.4, regionCount: 2, processedAt: "2026-11-29T16:42", location: "QL6, Km142 — Hoà Bình" },
-  { id: "AN-M4WQ9Z", fileName: "suon-nui-tram-tau.jpg", thumbnail: "/samples/doi-nui.svg", riskLevel: "HIGH", affectedAreaPercent: 13.7, regionCount: 1, processedAt: "2026-11-28T09:15", location: "Trạm Tấu — Yên Bái" },
-  { id: "AN-M4VB7C", fileName: "ban-lang-flycam.jpg", thumbnail: "/samples/khu-dan-cu.svg", riskLevel: "MEDIUM", affectedAreaPercent: 6.9, regionCount: 1, processedAt: "2026-11-27T14:03", location: "Bát Xát — Lào Cai" },
-  { id: "AN-M4TT3P", fileName: "deo-o-quy-ho.jpg", thumbnail: "/samples/doi-nui.svg", riskLevel: "LOW", affectedAreaPercent: 2.1, regionCount: 1, processedAt: "2026-11-25T07:50", location: "Đèo Ô Quy Hồ — Lai Châu" },
-  { id: "AN-M4S81A", fileName: "taluy-hcm-tuyen.jpg", thumbnail: "/samples/taluy-duong.svg", riskLevel: "HIGH", affectedAreaPercent: 22.5, regionCount: 2, processedAt: "2026-11-24T11:27", location: "Đường Hồ Chí Minh — Quảng Nam" },
-  { id: "AN-M4R0D6", fileName: "doi-che-thai-nguyen.jpg", thumbnail: "/samples/khu-dan-cu.svg", riskLevel: "NONE", affectedAreaPercent: 0, regionCount: 0, processedAt: "2026-11-22T15:10", location: "Đại Từ — Thái Nguyên" },
+  { id: "AN-M4X2K1", fileName: "dat-da-do-xuong.jpg", thumbnail: "/samples/western-ghats.jpg", riskLevel: "CRITICAL", affectedAreaPercent: 43.7, regionCount: 1, processedAt: "2026-11-29T16:42", location: "Kali Tiger Reserve — Ấn Độ" },
+  { id: "AN-M4WQ9Z", fileName: "mud-creek-flycam.jpg", thumbnail: "/samples/mud-creek.jpg", riskLevel: "CRITICAL", affectedAreaPercent: 34.5, regionCount: 1, processedAt: "2026-11-28T09:15", location: "Mud Creek — California, Hoa Kỳ" },
+  { id: "AN-M4VB7C", fileName: "suon-doi-rung.jpg", thumbnail: "/samples/dharan-nepal.jpg", riskLevel: "HIGH", affectedAreaPercent: 17.7, regionCount: 3, processedAt: "2026-11-27T14:03", location: "Dharan — Nepal" },
 ];
 
 const KEY = "landslide-history";

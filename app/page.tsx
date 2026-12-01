@@ -11,7 +11,7 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
-import { HeroScene } from "@/components/Scenes";
+import HeroPhoto from "@/components/HeroPhoto";
 import TiltCard from "@/components/TiltCard";
 import { RISK_META, RISK_ORDER } from "@/lib/riskLevels";
 
@@ -70,39 +70,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Cảnh 3D */}
-          <div className="relative animate-fade-up [animation-delay:150ms]">
-            <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-linear-to-tr from-emerald-500/20 via-cyan-500/10 to-red-500/15 blur-3xl" />
-            <div className="glass ring-gradient relative h-[400px] overflow-hidden rounded-[2rem] sm:h-[480px] lg:h-[560px]">
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(52,211,153,0.10),transparent_60%)]" />
-              <HeroScene />
-              <div className="hud-corners pointer-events-none absolute inset-4" />
-              <div className="pointer-events-none absolute left-6 top-6 flex items-center gap-2 font-mono text-[11px] tracking-wider text-emerald-300">
-                <span className="size-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-                LIVE · QUÉT ĐỊA HÌNH 3D
-              </div>
-              <div className="pointer-events-none absolute right-6 top-6 hidden text-right font-mono text-[11px] leading-relaxed text-zinc-400 sm:block">
-                21.7168°N · 104.8986°E
-                <br />
-                Độ cao 1.284 m
-              </div>
-              <div className="glass pointer-events-none absolute bottom-5 left-5 animate-float rounded-2xl px-4 py-3">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Kết luận</p>
-                <p className="mt-0.5 flex items-center gap-2 font-semibold text-orange-300">
-                  <span className="size-2 rounded-full bg-orange-400 shadow-[0_0_10px_#fb923c]" /> Nguy cơ cao
-                </p>
-                <div className="mt-2 flex gap-1">
-                  {RISK_ORDER.map((lv, i) => (
-                    <span key={lv} className="h-1 w-6 rounded-full" style={{ background: i <= 3 ? RISK_META[lv].color : "rgba(255,255,255,0.1)" }} />
-                  ))}
-                </div>
-              </div>
-              <div className="glass pointer-events-none absolute bottom-5 right-5 hidden animate-float rounded-2xl px-4 py-3 [animation-delay:-3s] sm:block">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-400">Độ tin cậy</p>
-                <p className="text-2xl font-bold tabular-nums">94.2%</p>
-              </div>
-            </div>
-          </div>
+          <HeroPhoto />
         </div>
       </section>
 

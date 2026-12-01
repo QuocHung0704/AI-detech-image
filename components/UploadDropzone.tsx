@@ -5,13 +5,13 @@ import { ImagePlus, UploadCloud } from "lucide-react";
 import TiltCard from "./TiltCard";
 
 export const SAMPLES = [
-  { src: "/samples/doi-nui.svg", name: "doi-nui.jpg", title: "Sườn núi sau mưa lũ", tag: "Flycam" },
-  { src: "/samples/khu-dan-cu.svg", name: "khu-dan-cu.jpg", title: "Sườn đồi gần khu dân cư", tag: "Mặt đất" },
-  { src: "/samples/taluy-duong.svg", name: "taluy-duong.jpg", title: "Taluy dương quốc lộ", tag: "Giao thông" },
+  { src: "/samples/mud-creek.jpg", name: "mud-creek-flycam.jpg", title: "Sạt lở sườn núi ven biển", tag: "Flycam" },
+  { src: "/samples/dharan-nepal.jpg", name: "suon-doi-rung.jpg", title: "Sườn đồi rừng nhiệt đới", tag: "Mặt đất" },
+  { src: "/samples/western-ghats.jpg", name: "dat-da-do-xuong.jpg", title: "Đất đá đổ sau mưa lớn", tag: "Hiện trường" },
 ];
 
 const MAX_MB = 10;
-const ACCEPT = ["image/jpeg", "image/png", "image/webp", "image/svg+xml"];
+const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 
 export default function UploadDropzone({ onFile }: { onFile: (file: File) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -28,7 +28,7 @@ export default function UploadDropzone({ onFile }: { onFile: (file: File) => voi
 
   async function pickSample(s: (typeof SAMPLES)[number]) {
     const blob = await (await fetch(s.src)).blob();
-    onFile(new File([blob], s.name, { type: "image/svg+xml" }));
+    onFile(new File([blob], s.name, { type: blob.type || "image/jpeg" }));
   }
 
   return (
