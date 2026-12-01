@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, Mountain } from "lucide-react";
 
 const NAV = [
@@ -11,8 +11,30 @@ const NAV = [
   { href: "/history", label: "Lịch sử" },
 ];
 
+/** Nội dung tab: sáng lên ngay khi bấm (pending), có vạch chạy báo đang chuyển trang */
+function TabLabel({ label, active }: { label: string; active: boolean }) {
+  const { pending } = useLinkStatus();
+  const on = active || pending;
+  return (
+    <span
+      className={`relative block overflow-hidden rounded-full px-3 py-1.5 font-medium transition-colors duration-100 sm:px-4 ${
+        on ? "bg-white text-[#04070a]" : "text-zinc-300 hover:bg-white/5 hover:text-white"
+      }`}
+    >
+      {label}
+      <span
+        aria-hidden
+        className={`absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-linear-to-r from-emerald-400 to-cyan-400 transition-opacity ${
+          pending ? "animate-pulse opacity-100" : "opacity-0"
+        }`}
+      />
+    </span>
+  );
+}
+
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -21,13 +43,18 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Tải trước cả 3 trang ngay khi mở web để bấm tab là chuyển tức thì
+  useEffect(() => {
+    NAV.forEach((n) => router.prefetch(n.href));
+  }, [router]);
+
   return (
     <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
       <div
-        className={`mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border pl-2.5 pr-2 backdrop-blur-xl transition-all duration-300 sm:pl-3 ${
+        className={`mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border pl-2.5 pr-2 backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-300 sm:pl-3 ${
           scrolled
-            ? "border-white/12 bg-[#070c0f]/90 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.9),0_0_0_1px_rgba(52,211,153,0.08)]"
-            : "border-white/8 bg-[#0b1216]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+            ? "border-white/12 bg-[#070c0f]/92 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.9),0_0_0_1px_rgba(52,211,153,0.08)]"
+            : "border-white/8 bg-[#0b1216]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
         }`}
       >
         <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
@@ -43,14 +70,8 @@ export default function Header() {
           {NAV.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`rounded-full px-3 py-1.5 font-medium transition-colors sm:px-4 ${
-                  active ? "bg-white text-[#04070a]" : "text-zinc-300 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {n.label}
+              <Link key={n.href} href={n.href} prefetch className="rounded-full">
+                <TabLabel label={n.label} active={active} />
               </Link>
             );
           })}
@@ -58,6 +79,7 @@ export default function Header() {
 
         <Link
           href="/analyze"
+          prefetch
           className="hidden items-center gap-1.5 rounded-full bg-linear-to-r from-emerald-300 to-cyan-300 px-4 py-2 text-sm font-semibold text-[#04070a] transition hover:brightness-110 md:inline-flex"
         >
           Dùng thử <ArrowUpRight className="size-4" />
