@@ -1,0 +1,111 @@
+package aidetectimage.hungtruong.risk;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import aidetectimage.hungtruong.ai.AiAnalysis;
+import aidetectimage.hungtruong.ai.AiAnalysis.AiEvidence;
+import aidetectimage.hungtruong.ai.AiAnalysis.AiRegion;
+import aidetectimage.hungtruong.ai.FakeAnalyzer;
+import aidetectimage.hungtruong.ai.Verdict;
+
+class RiskClassifierTest {
+
+    private final RiskClassifier classifier = new RiskClassifier();
+
+    private static final double[][] TINY = {{0.1, 0.1}, {0.12, 0.1}, {0.12, 0.12}};
+    private static final double[][] SQUARE_20 = {{0.0, 0.0}, {0.2, 0.0}, {0.2, 0.2}, {0.0, 0.2}};
+
+    private static AiAnalysis ai(Verdict verdict, double probability, List<AiRegion> regions, List<AiEvidence> evidence) {
+        return new AiAnalysis(verdict, probability, regions, evidence, "giải thích", null, "test", "test");
+    }
+
+    @Test
+    void mudCreekIsCritical() {
+        AiAnalysis ai = new FakeAnalyzer().analyze(new byte[0], "image/jpeg");
+
+        RiskClassifier.Assessment a = classifier.assess(ai);
+
+        assertThat(a.level()).isEqualTo(RiskLevel.CRITICAL);
+        assertThat(a.affectedAreaPercent()).isCloseTo(34.5, within(0.1));
+        assertThat(a.regions()).hasSize(1);
+        assertThat(a.confidence()).isCloseTo(0.961, within(1e-9));
+        assertThat(a.evidence()).allMatch(e -> Integer.valueOf(1).equals(e.regionId()));
+        assertThat(a.conclusion()).contains("34.5%");
+    }
+
+    @Test
+    void thresholdsMatchFrontend() {
+        assertThat(RiskClassifier.levelFromArea(0, 0)).isEqualTo(RiskLevel.NONE);
+        assertThat(RiskClassifier.levelFromArea(2.9, 1)).isEqualTo(RiskLevel.LOW);
+        assertThat(RiskClassifier.levelFromArea(3, 1)).isEqualTo(RiskLevel.MEDIUM);
+        assertThat(RiskClassifier.levelFromArea(17.7, 3)).isEqualTo(RiskLevel.HIGH);
+        assertThat(RiskClassifier.levelFromArea(25, 1)).isEqualTo(RiskLevel.CRITICAL);
+    }
+
+    @Test
+    void noLandslideDropsRegions() {
+        AiAnalysis ai = ai(Verdict.NO_LANDSLIDE, 0.1, List.of(new AiRegion("x", SQUARE_20, 0.9, null)), List.of());
+
+        RiskClassifier.Assessment a = classifier.assess(ai);
+
+        assertThat(a.level()).isEqualTo(RiskLevel.NONE);
+        assertThat(a.regions()).isEmpty();
+        assertThat(a.confidence()).isCloseTo(0.9, within(1e-9));
+    }
+
+    @Test
+    void lowProbabilityIsNoneEvenIfLandslide() {
+        AiAnalysis ai = ai(Verdict.LANDSLIDE, 0.2, List.of(new AiRegion("x", SQUARE_20, 0.9, null)), List.of());
+
+        assertThat(classifier.assess(ai).level()).isEqualTo(RiskLevel.NONE);
+    }
+
+    @Test
+    void uncertainIsCappedAtLowWithWarning() {
+        AiAnalysis ai = ai(Verdict.UNCERTAIN, 0.6, List.of(new AiRegion("x", SQUARE_20, 0.7, null)), List.of());
+
+        RiskClassifier.Assessment a = classifier.assess(ai);
+
+        assertThat(a.affectedAreaPercent()).isCloseTo(4.0, within(1e-9));
+        assertThat(a.level()).isEqualTo(RiskLevel.LOW);
+        assertThat(a.recommendations().getFirst()).isEqualTo(RiskTexts.UNCERTAIN_WARNING);
+    }
+
+    @Test
+    void notApplicableHasOwnConclusion() {
+        RiskClassifier.Assessment a = classifier.assess(ai(Verdict.NOT_APPLICABLE, 0, List.of(), List.of()));
+
+        assertThat(a.level()).isEqualTo(RiskLevel.NONE);
+        assertThat(a.conclusion()).isEqualTo(RiskTexts.NOT_APPLICABLE_CONCLUSION);
+    }
+
+    @Test
+    void clampsCoordinatesAndDropsTinyOrBrokenRegionsThenRemapsEvidence() {
+        double[][] outOfRange = {{-0.5, -0.5}, {0.2, -1}, {0.2, 0.2}, {-3, 0.2}};
+        double[][] twoPoints = {{0.1, 0.1}, {0.5, 0.5}};
+        AiAnalysis ai = ai(Verdict.LANDSLIDE, 0.9,
+                List.of(
+                        new AiRegion("nhỏ", TINY, 0.9, null),
+                        new AiRegion("", outOfRange, 0.8, "lý do"),
+                        new AiRegion("hỏng", twoPoints, 0.8, null)),
+                List.of(
+                        new AiEvidence("dấu hiệu A", "chi tiết", 1),
+                        new AiEvidence("dấu hiệu B", "chi tiết", 0),
+                        new AiEvidence(" ", "bỏ", null)));
+
+        RiskClassifier.Assessment a = classifier.assess(ai);
+
+        assertThat(a.regions()).hasSize(1);
+        assertThat(a.regions().getFirst().id()).isEqualTo(1);
+        assertThat(a.regions().getFirst().label()).isEqualTo("Vùng 1");
+        assertThat(a.regions().getFirst().areaPercent()).isCloseTo(4.0, within(1e-9));
+        assertThat(a.evidence()).hasSize(2);
+        assertThat(a.evidence().get(0).regionId()).isEqualTo(1);
+        assertThat(a.evidence().get(1).regionId()).isNull();
+    }
+}

@@ -1,0 +1,18 @@
+package aidetectimage.hungtruong.ai;
+
+import java.util.List;
+
+public record AiAnalysis(
+        Verdict verdict,
+        double probability,
+        List<AiRegion> regions,
+        List<AiEvidence> evidence,
+        String explanation,
+        String imageNotes,
+        String provider,
+        String modelName) {
+
+    public record AiRegion(String label, double[][] polygon, double confidence, String reason) {}
+
+    public record AiEvidence(String sign, String detail, Integer regionIndex) {}
+}
