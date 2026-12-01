@@ -179,6 +179,16 @@ function Scene({ model, labels }: { model: Model; labels: React.RefObject<(HTMLD
 
 export default function Terrain3DView({ imageUrl, regions }: { imageUrl: string; regions: Region[] }) {
   const [model, setModel] = useState<Model | null>(null);
+  // Kiểm tra WebGL một lần (component chỉ chạy phía trình duyệt)
+  const [webgl] = useState(() => {
+    try {
+      const c = document.createElement("canvas");
+      return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch {
+      return false;
+    }
+  });
+  const [lost, setLost] = useState(false);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
@@ -191,9 +201,25 @@ export default function Terrain3DView({ imageUrl, regions }: { imageUrl: string;
 
   return (
     <div className="relative h-[460px] w-full sm:h-[560px]">
-      {model ? (
+      {!webgl || lost ? (
+        <div className="grid h-full place-items-center px-6 text-center text-sm text-zinc-400">
+          {lost
+            ? "Trình duyệt đã tạm dừng đồ hoạ 3D. Hãy tải lại trang hoặc dùng tab Khoanh vùng."
+            : "Máy hoặc trình duyệt chưa bật WebGL nên không xem được mô hình 3D. Hãy dùng tab Khoanh vùng."}
+        </div>
+      ) : model ? (
         <>
-          <Canvas dpr={[1, 1.5]} camera={{ position: [0, 5.4, 6.2], fov: 42 }} gl={{ antialias: true, alpha: true }}>
+          <Canvas
+            dpr={[1, 1.5]}
+            camera={{ position: [0, 5.4, 6.2], fov: 42 }}
+            gl={{ antialias: true, alpha: true }}
+            onCreated={({ gl }) =>
+              gl.domElement.addEventListener("webglcontextlost", (ev) => {
+                ev.preventDefault();
+                setLost(true);
+              })
+            }
+          >
             <Scene model={model} labels={labels} />
           </Canvas>
           {model.tubes.map((t, i) => (

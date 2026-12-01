@@ -1,11 +1,12 @@
 /**
  * AI GIẢ LẬP cho bản demo.
  * Thay cho model segmentation thật: phân tích màu trên ảnh thu nhỏ để tìm các
- * vùng "đất/đá bị bóc lộ" (tông nâu, ít xanh), gom thành vùng liên thông rồi
+ * vùng "đất/đá bị bóc lộ" (không phải cây, trời, nước), gom thành vùng liên thông rồi
  * lấy bao lồi làm polygon. Khi có Spring Boot API, chỉ cần đổi lib/api.ts.
  */
 import type { AnalysisResult, Point, Region } from "./types";
 import { CONCLUSIONS, RECOMMENDATIONS, levelFromArea } from "./riskLevels";
+import { SAMPLE_PRESETS, polygonAreaPercent } from "./samplePresets";
 
 const GRID = 128;
 
@@ -18,18 +19,18 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Pixel "đất/đá trống": không phải cây xanh, không phải trời/nước, không quá tối/chói */
 function isSoil(r: number, g: number, b: number): boolean {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const v = max / 255;
-  const d = max - min;
-  const s = max === 0 ? 0 : d / max;
-  if (v < 0.2 || v > 0.97 || s < 0.16 || s > 0.85) return false;
-  if (max !== r) return false; // đất nâu: kênh đỏ trội
-  const hue = (60 * (((g - b) / (d || 1)) % 6) + 360) % 360;
-  return hue >= 8 && hue <= 48 && r > g * 1.06;
+  const s = max === 0 ? 0 : (max - min) / max;
+  if (v < 0.3 || v > 0.94 || s > 0.75) return false;
+  const sum = r + g + b || 1;
+  if ((2 * g - r - b) / sum > 0.03) return false; // thảm thực vật
+  if (b > r + 16) return false; // trời, nước
+  return true;
 }
-
 function convexHull(pts: Point[]): Point[] {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) return p;
@@ -102,9 +103,9 @@ export function detectRegions(img: HTMLImageElement): { regions: Region[]; areaP
 
   const total = w * h;
   const kept = comps
-    .filter((c) => c.length >= total * 0.004)
+    .filter((c) => c.length >= total * 0.006)
     .sort((a, b) => b.length - a.length)
-    .slice(0, 4);
+    .slice(0, 3);
 
   let areaSum = 0;
   const regions: Region[] = kept.map((comp, idx) => {
@@ -125,12 +126,26 @@ export function detectRegions(img: HTMLImageElement): { regions: Region[]; areaP
   return { regions, areaPercent: areaSum };
 }
 
+function presetRegions(preset: (typeof SAMPLE_PRESETS)[string]): { regions: Region[]; areaPercent: number } {
+  const regions = preset.map((p, i) => ({
+    id: i + 1,
+    label: `Vùng ${i + 1}`,
+    polygon: p.polygon,
+    areaPercent: polygonAreaPercent(p.polygon),
+    confidence: p.confidence,
+  }));
+  return { regions, areaPercent: regions.reduce((s, r) => s + r.areaPercent, 0) };
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function mockAnalyze(file: File, imageUrl: string): Promise<AnalysisResult> {
   const started = performance.now();
   const img = await loadImage(imageUrl);
-  const { regions, areaPercent } = detectRegions(img);
+  const preset = SAMPLE_PRESETS[file.name];
+  const { regions, areaPercent } = preset
+    ? presetRegions(preset)
+    : detectRegions(img);
   await wait(3200); // giả lập thời gian suy luận của model
 
   const riskLevel = levelFromArea(areaPercent, regions.length);
