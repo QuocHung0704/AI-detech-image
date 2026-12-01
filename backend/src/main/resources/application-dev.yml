@@ -1,0 +1,9 @@
+management:
+  endpoint:
+    health:
+      # Dev: hiện chi tiết (db, disk) để kiểm tra kết nối Postgres
+      show-details: always
+
+logging:
+  level:
+    aidetectimage.hungtruong: DEBUG
