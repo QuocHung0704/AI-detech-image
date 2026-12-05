@@ -53,6 +53,7 @@ app:
     provider: ${AI_PROVIDER:fake}
     gemini:
       api-key: ${GEMINI_API_KEY:}
-      model: ${GEMINI_MODEL:gemini-2.5-flash}
+      model: ${GEMINI_MODEL:gemini-3.5-flash}
+      timeout: 90s
   cors:
     allowed-origins: http://localhost:3000

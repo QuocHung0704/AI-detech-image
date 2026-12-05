@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import aidetectimage.hungtruong.TestImages;
@@ -36,6 +37,7 @@ import aidetectimage.hungtruong.config.SecurityConfig;
 import aidetectimage.hungtruong.risk.RiskClassifier;
 
 @WebMvcTest(AnalysisController.class)
+@ActiveProfiles("test")
 @Import({AppConfig.class, SecurityConfig.class, AnalysisService.class, ImageValidator.class, FakeAnalyzer.class, RiskClassifier.class})
 class AnalysisControllerTest {
 
