@@ -102,20 +102,41 @@ public class AnswerParser {
         List<AiRegion> out = new ArrayList<>();
         for (JsonNode r : node) {
             List<double[]> points = new ArrayList<>();
+            for (JsonNode p : r.path("polygon")) {
+                addPoint(points, number(p.path(0)), number(p.path(1)), width, height);
+            }
             for (JsonNode p : r.path("points")) {
-                double x = number(p.path("x"));
-                double y = number(p.path("y"));
-                if (Double.isFinite(x) && Double.isFinite(y)) {
-                    points.add(new double[] {x / width, y / height});
-                }
+                addPoint(points, number(p.path("x")), number(p.path("y")), width, height);
             }
             out.add(new AiRegion(
                     text(r.path("label")),
                     points.toArray(double[][]::new),
                     number(r.path("confidence")),
-                    text(r.path("reason"))));
+                    text(r.path("reason")),
+                    box(r.path("bbox_2d"), width, height)));
         }
         return out;
+    }
+
+    private static void addPoint(List<double[]> points, double x, double y, double width, double height) {
+        if (Double.isFinite(x) && Double.isFinite(y)) {
+            points.add(new double[] {x / width, y / height});
+        }
+    }
+
+    private static double[] box(JsonNode node, double width, double height) {
+        if (!node.isArray() || node.size() != 4) {
+            return null;
+        }
+        double x1 = number(node.path(0));
+        double y1 = number(node.path(1));
+        double x2 = number(node.path(2));
+        double y2 = number(node.path(3));
+        if (!Double.isFinite(x1) || !Double.isFinite(y1) || !Double.isFinite(x2) || !Double.isFinite(y2)) {
+            return null;
+        }
+        return new double[] {
+                Math.min(x1, x2) / width, Math.min(y1, y2) / height, Math.max(x1, x2) / width, Math.max(y1, y2) / height};
     }
 
     private static List<AiEvidence> evidence(JsonNode node) {

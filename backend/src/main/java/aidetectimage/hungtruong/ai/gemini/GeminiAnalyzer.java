@@ -31,16 +31,18 @@ public class GeminiAnalyzer implements VisionAnalyzer {
     private final GeminiResponseParser parser;
     private final String model;
     private final Duration retryDelay;
+    private final Prompts prompts;
     private final String prompt;
     private final JsonNode schema;
 
     @Autowired
     public GeminiAnalyzer(AppProperties props, ObjectMapper mapper) {
         this(RestClient.builder().baseUrl(BASE_URL).requestFactory(AiCalls.requestFactory(props.ai().gemini().timeout())),
-                props.ai().gemini(), mapper, Duration.ofSeconds(2));
+                props.ai().gemini(), new Prompts(props.ai().promptVersion()), mapper, Duration.ofSeconds(2));
     }
 
-    GeminiAnalyzer(RestClient.Builder builder, AppProperties.Gemini gemini, ObjectMapper mapper, Duration retryDelay) {
+    GeminiAnalyzer(RestClient.Builder builder, AppProperties.Gemini gemini, Prompts prompts, ObjectMapper mapper,
+            Duration retryDelay) {
         if (gemini == null || gemini.apiKey() == null || gemini.apiKey().isBlank()) {
             throw new IllegalStateException("AI_PROVIDER=gemini nhưng chưa có GEMINI_API_KEY trong backend/.env");
         }
@@ -52,15 +54,16 @@ public class GeminiAnalyzer implements VisionAnalyzer {
         this.parser = new GeminiResponseParser(mapper);
         this.model = gemini.model().trim();
         this.retryDelay = retryDelay;
-        this.prompt = Prompts.system();
-        this.schema = mapper.readTree(Prompts.load("landslide-schema.json"));
+        this.prompts = prompts;
+        this.prompt = prompts.system();
+        this.schema = mapper.readTree(prompts.geminiSchema());
     }
 
     @Override
     public AiAnalysis analyze(byte[] image, String mimeType) {
         String request = mapper.writeValueAsString(buildRequest(image, mimeType));
         return AiCalls.withRetry("Gemini", retryDelay,
-                () -> parser.parse(call(request), model + "/" + Prompts.VERSION));
+                () -> parser.parse(call(request), model + "/" + prompts.version()));
     }
 
     ObjectNode buildRequest(byte[] image, String mimeType) {

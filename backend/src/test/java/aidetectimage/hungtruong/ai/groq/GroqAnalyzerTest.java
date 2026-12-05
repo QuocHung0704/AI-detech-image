@@ -54,7 +54,7 @@ class GroqAnalyzerTest {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://groq.test");
         server = MockRestServiceServer.bindTo(builder).build();
         analyzer = new GroqAnalyzer(builder, new AppProperties.Groq("gsk_test", MODEL, Duration.ofSeconds(5)),
-                MAPPER, Duration.ZERO);
+                new Prompts(Prompts.DEFAULT_VERSION), MAPPER, Duration.ZERO);
     }
 
     static String reply(String content, String finishReason) {
@@ -83,7 +83,7 @@ class GroqAnalyzerTest {
         assertThat(ai.regions().get(0).polygon()[1][0]).isEqualTo(0.4);
         assertThat(ai.evidence().get(0).regionIndex()).isZero();
         assertThat(ai.provider()).isEqualTo("groq");
-        assertThat(ai.modelName()).isEqualTo(MODEL + "/" + Prompts.VERSION);
+        assertThat(ai.modelName()).isEqualTo(MODEL + "/" + Prompts.DEFAULT_VERSION);
         assertThat(ai.rawResponse()).contains("\"choices\"");
     }
 
@@ -111,6 +111,28 @@ class GroqAnalyzerTest {
                 .andRespond(withSuccess(reply(ANSWER, "stop"), MediaType.APPLICATION_JSON));
 
         assertThat(analyzer.analyze(IMAGE, "image/webp").regions().get(0).polygon()[1][0]).isEqualTo(0.4);
+    }
+
+    @Test
+    void readsBoxAndArrayPolygonInPixels() {
+        byte[] png = TestImages.encode("png");
+        server.expect(once(), requestTo(URL)).andRespond(withSuccess(reply("""
+                {"verdict":"LANDSLIDE","probability":0.9,"regions":[{"label":"a","bbox_2d":[16,12,48,36],
+                 "polygon":[[16,12],[48,12],[48,36],[16,36]],"confidence":0.9,"reason":"r"}],
+                 "evidence":[],"explanation":"e","imageNotes":"n"}
+                """, "stop"), MediaType.APPLICATION_JSON));
+
+        AiAnalysis.AiRegion region = analyzer.analyze(png, "image/png").regions().get(0);
+
+        assertThat(region.box()).containsExactly(0.25, 0.25, 0.75, 0.75);
+        assertThat(region.polygon()[2]).containsExactly(0.75, 0.75);
+    }
+
+    @Test
+    void unknownPromptVersionFailsAtStartup() {
+        assertThatThrownBy(() -> new Prompts("landslide-khong-co"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("AI_PROMPT_VERSION");
     }
 
     @Test
@@ -192,7 +214,7 @@ class GroqAnalyzerTest {
     @Test
     void missingKeyFailsAtStartup() {
         assertThatThrownBy(() -> new GroqAnalyzer(RestClient.builder(), new AppProperties.Groq("", MODEL, null),
-                MAPPER, Duration.ZERO))
+                new Prompts(Prompts.DEFAULT_VERSION), MAPPER, Duration.ZERO))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("GROQ_API_KEY");
     }
