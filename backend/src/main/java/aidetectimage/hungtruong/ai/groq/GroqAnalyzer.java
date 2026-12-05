@@ -4,11 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
@@ -24,8 +21,6 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-@Component
-@ConditionalOnProperty(name = "app.ai.provider", havingValue = "groq")
 public class GroqAnalyzer implements VisionAnalyzer {
 
     static final String PROVIDER = "groq";
@@ -42,7 +37,6 @@ public class GroqAnalyzer implements VisionAnalyzer {
     private final Prompts prompts;
     private final String prompt;
 
-    @Autowired
     public GroqAnalyzer(AppProperties props, ObjectMapper mapper) {
         this(RestClient.builder().baseUrl(BASE_URL).requestFactory(AiCalls.requestFactory(props.ai().groq().timeout())),
                 props.ai().groq(), new Prompts(props.ai().promptVersion()), mapper, Duration.ofSeconds(2));
