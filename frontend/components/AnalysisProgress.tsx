@@ -4,19 +4,24 @@ import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
 const STEPS = [
-  { t: "Tiền xử lý & chuẩn hoá ảnh", d: "Cân bằng sáng, khử nhiễu" },
-  { t: "Trích xuất đặc trưng địa hình", d: "Kết cấu, màu sắc, độ dốc" },
-  { t: "Phân đoạn vùng sạt lở", d: "Mô hình segmentation" },
-  { t: "Đánh giá mức độ & kết luận", d: "Tính diện tích, phân cấp" },
+  { t: "Gửi ảnh tới máy chủ AI", d: "Kiểm tra định dạng, chuẩn hoá kích thước" },
+  { t: "AI quan sát dấu hiệu sạt lở", d: "Vách trượt, đất đá bị bóc lộ, khối đổ" },
+  { t: "Khoanh vùng sạt lở", d: "Xác định ranh giới từng vùng" },
+  { t: "Đánh giá mức độ & kết luận", d: "Tính diện tích, phân cấp, khuyến nghị" },
 ];
 
+/** Thời gian AI thường cần; thanh tiến độ tiệm cận 97% chứ không biết trước lúc xong */
+const TYPICAL_MS = 12_000;
+const SLOW_AFTER_MS = 25_000;
+
 export default function AnalysisProgress({ imageUrl }: { imageUrl: string }) {
-  const [pct, setPct] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const pct = 97 * (1 - Math.exp(-elapsed / TYPICAL_MS));
   const step = Math.min(STEPS.length - 1, Math.floor((pct / 100) * STEPS.length));
 
   useEffect(() => {
     const start = Date.now();
-    const id = setInterval(() => setPct(Math.min(97, ((Date.now() - start) / 3200) * 100)), 50);
+    const id = setInterval(() => setElapsed(Date.now() - start), 100);
     return () => clearInterval(id);
   }, []);
 
@@ -87,6 +92,12 @@ export default function AnalysisProgress({ imageUrl }: { imageUrl: string }) {
             </li>
           ))}
         </ol>
+
+        {elapsed > SLOW_AFTER_MS && (
+          <p className="mt-6 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-500/20">
+            AI miễn phí đang chậm hoặc đông người dùng, có thể mất tới 1–2 phút. Vui lòng giữ trang này. ({Math.round(elapsed / 1000)}s)
+          </p>
+        )}
       </div>
     </div>
   );
