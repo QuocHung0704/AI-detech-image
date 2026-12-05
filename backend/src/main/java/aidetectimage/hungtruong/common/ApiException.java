@@ -17,6 +17,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.BAD_REQUEST, code, message);
     }
 
+    public static ApiException notFound(String message) {
+        return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", message);
+    }
+
     public static ApiException payloadTooLarge(String message) {
         return new ApiException(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", message);
     }

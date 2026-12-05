@@ -10,9 +10,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.Arrays;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
+import java.util.Arrays;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import aidetectimage.hungtruong.analysis.entity.Analysis;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -33,6 +41,18 @@ class AnalysisControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    AnalysisRepository repository;
+
+    @BeforeEach
+    void stubRepository() {
+        when(repository.save(any(Analysis.class))).thenAnswer(inv -> {
+            Analysis a = inv.getArgument(0);
+            a.setId(UUID.randomUUID());
+            return a;
+        });
+    }
 
     private static MockMultipartFile file(String name, String contentType, byte[] bytes) {
         return new MockMultipartFile("file", name, contentType, bytes);

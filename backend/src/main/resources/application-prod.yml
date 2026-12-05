@@ -1,6 +1,5 @@
 spring:
   datasource:
-    # Prod bắt buộc khai báo đủ, không dùng giá trị mặc định
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}

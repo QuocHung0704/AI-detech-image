@@ -26,14 +26,3 @@ export interface AnalysisResult {
   processingMs: number;
   processedAt: string;
 }
-
-export interface HistoryItem {
-  id: string;
-  fileName: string;
-  thumbnail: string;
-  riskLevel: RiskLevel;
-  affectedAreaPercent: number;
-  regionCount: number;
-  processedAt: string;
-  location?: string;
-}
