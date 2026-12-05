@@ -10,7 +10,8 @@ public record AiAnalysis(
         String explanation,
         String imageNotes,
         String provider,
-        String modelName) {
+        String modelName,
+        String rawResponse) {
 
     public record AiRegion(String label, double[][] polygon, double confidence, String reason) {}
 

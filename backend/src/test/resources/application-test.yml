@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/geoguard_test}
+
+management:
+  endpoint:
+    health:
+      show-details: always

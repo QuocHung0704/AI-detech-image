@@ -4,12 +4,12 @@ import {
   Boxes,
   Brain,
   FileText,
-  History,
-  Lock,
   Radar,
   ScanSearch,
+  ShieldCheck,
   Sparkles,
   Upload,
+  Zap,
 } from "lucide-react";
 import HeroPhoto from "@/components/HeroPhoto";
 import TiltCard from "@/components/TiltCard";
@@ -56,9 +56,6 @@ export default function Home() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/analyze" className="btn-primary">
                 <Sparkles className="size-5" /> Phân tích ngay
-              </Link>
-              <Link href="/history" className="btn-ghost">
-                Xem lịch sử <ArrowRight className="size-4" />
               </Link>
             </div>
             <div className="mt-10 flex flex-wrap gap-2 text-xs text-zinc-400">
@@ -208,20 +205,22 @@ export default function Home() {
             </div>
           </TiltCard>
 
-          {/* Lịch sử + bảo mật */}
+          {/* Không cần tài khoản */}
           <TiltCard className="glass rounded-3xl">
             <div className="p-7">
               <div className="flex gap-3">
-                <History className="size-7 text-violet-300" />
-                <Lock className="size-7 text-zinc-300" />
+                <Zap className="size-7 text-violet-300" />
+                <ShieldCheck className="size-7 text-zinc-300" />
               </div>
-              <h3 className="mt-4 text-xl font-semibold">Lịch sử & bảo mật</h3>
+              <h3 className="mt-4 text-xl font-semibold">Không cần tài khoản</h3>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                Theo dõi diễn biến từng khu vực qua thời gian. Phân quyền tài khoản, dữ liệu ảnh được lưu trữ an toàn trên máy chủ riêng.
+                Mở web là dùng được ngay: tải ảnh lên và nhận kết quả, không phải đăng ký hay đăng nhập. Hệ thống không lưu lại ảnh bạn gửi.
               </p>
-              <div className="mt-5 flex h-14 items-end gap-1.5">
-                {[30, 45, 38, 60, 52, 75, 68, 90, 82].map((h, i) => (
-                  <div key={i} className="flex-1 rounded-t bg-linear-to-t from-violet-500/20 to-violet-300/70" style={{ height: `${h}%` }} />
+              <div className="mt-5 flex flex-wrap gap-2 text-xs">
+                {["Không đăng ký", "Không lưu ảnh", "Có kết quả ngay"].map((t) => (
+                  <span key={t} className="rounded-full bg-violet-400/10 px-3 py-1.5 text-violet-200 ring-1 ring-violet-300/20">
+                    {t}
+                  </span>
                 ))}
               </div>
             </div>

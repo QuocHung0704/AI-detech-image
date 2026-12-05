@@ -2,15 +2,23 @@ package aidetectimage.hungtruong.analysis;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import aidetectimage.hungtruong.ai.AiAnalysis;
 import aidetectimage.hungtruong.ai.VisionAnalyzer;
 import aidetectimage.hungtruong.analysis.dto.AnalysisResult;
+import aidetectimage.hungtruong.analysis.dto.RegionDto;
+import aidetectimage.hungtruong.analysis.entity.Analysis;
+import aidetectimage.hungtruong.analysis.entity.AnalysisRegion;
 import aidetectimage.hungtruong.common.ApiException;
 import aidetectimage.hungtruong.risk.RiskClassifier;
 import aidetectimage.hungtruong.risk.RiskClassifier.Assessment;
@@ -18,31 +26,38 @@ import aidetectimage.hungtruong.risk.RiskClassifier.Assessment;
 @Service
 public class AnalysisService {
 
+    private static final Logger log = LoggerFactory.getLogger(AnalysisService.class);
+
     private final ImageValidator validator;
     private final VisionAnalyzer analyzer;
     private final RiskClassifier classifier;
+    private final AnalysisRepository repository;
 
-    public AnalysisService(ImageValidator validator, VisionAnalyzer analyzer, RiskClassifier classifier) {
+    public AnalysisService(ImageValidator validator, VisionAnalyzer analyzer, RiskClassifier classifier,
+            AnalysisRepository repository) {
         this.validator = validator;
         this.analyzer = analyzer;
         this.classifier = classifier;
+        this.repository = repository;
     }
 
     public AnalysisResult analyze(MultipartFile file) {
         long started = System.nanoTime();
         byte[] bytes = readBytes(file);
         String mime = validator.validateAndDetectMime(bytes);
+        String fileName = fileName(file);
 
         AiAnalysis ai = analyzer.analyze(bytes, mime);
         Assessment a = classifier.assess(ai);
+        Instant processedAt = Instant.now();
+        int processingMs = (int) ((System.nanoTime() - started) / 1_000_000);
 
-        String imageUrl = "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(bytes);
-        long processingMs = (System.nanoTime() - started) / 1_000_000;
+        UUID id = saveTrace(fileName, mime, ai, a, processingMs, processedAt);
 
         return new AnalysisResult(
-                UUID.randomUUID().toString(),
-                imageUrl,
-                fileName(file),
+                id.toString(),
+                "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(bytes),
+                fileName,
                 a.level(),
                 a.confidence(),
                 a.affectedAreaPercent(),
@@ -50,12 +65,50 @@ public class AnalysisService {
                 a.conclusion(),
                 a.recommendations(),
                 processingMs,
-                Instant.now(),
+                processedAt,
                 a.verdict(),
                 a.probability(),
                 ai.explanation(),
                 a.evidence(),
                 ai.imageNotes());
+    }
+
+    private UUID saveTrace(String fileName, String mime, AiAnalysis ai, Assessment a, int processingMs,
+            Instant processedAt) {
+        try {
+            Analysis e = new Analysis();
+            e.setFileName(fileName);
+            e.setMimeType(mime);
+            e.setRiskLevel(a.level());
+            e.setVerdict(a.verdict());
+            e.setProbability(a.probability());
+            e.setConfidence(a.confidence());
+            e.setAffectedAreaPercent(a.affectedAreaPercent());
+            e.setConclusion(a.conclusion());
+            e.setExplanation(ai.explanation());
+            e.setRecommendations(new ArrayList<>(a.recommendations()));
+            e.setEvidence(new ArrayList<>(a.evidence()));
+            e.setImageNotes(ai.imageNotes());
+            e.setProvider(ai.provider());
+            e.setModelName(ai.modelName());
+            e.setRawResponse(ai.rawResponse());
+            e.setProcessingMs(processingMs);
+            e.setCreatedAt(processedAt);
+            for (RegionDto r : a.regions()) {
+                AnalysisRegion region = new AnalysisRegion();
+                region.setIdx(r.id());
+                region.setLabel(r.label());
+                region.setPolygon(Arrays.stream(r.polygon()).map(p -> List.of(p[0], p[1])).toList());
+                region.setAreaPercent(r.areaPercent());
+                region.setConfidence(r.confidence());
+                region.setReason(r.reason());
+                e.addRegion(region);
+            }
+            return repository.save(e).getId();
+        } catch (RuntimeException ex) {
+            log.warn("Không lưu được kết quả phân tích vào DB, vẫn trả kết quả cho người dùng", ex);
+            return UUID.randomUUID();
+        }
     }
 
     private static byte[] readBytes(MultipartFile file) {

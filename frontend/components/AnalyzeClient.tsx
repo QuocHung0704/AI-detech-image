@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Download, FileImage, RotateCcw, Sparkles, X } from "lucide-react";
 import type { AnalysisResult } from "@/lib/types";
-import { analyzeImage, saveLocalHistory } from "@/lib/api";
+import { analyzeImage } from "@/lib/api";
 import { loadImage } from "@/lib/mockAnalyze";
 import { renderAnnotated } from "@/lib/annotate";
 import UploadDropzone from "./UploadDropzone";
@@ -85,16 +85,6 @@ export default function AnalyzeClient() {
       const r = await analyzeImage(file, url);
       setResult(r);
       setStage("done");
-      const img = await loadImage(r.imageUrl);
-      saveLocalHistory({
-        id: r.id,
-        fileName: r.fileName,
-        thumbnail: renderAnnotated(img, r.regions, 360).toDataURL("image/jpeg", 0.75),
-        riskLevel: r.riskLevel,
-        affectedAreaPercent: r.affectedAreaPercent,
-        regionCount: r.regions.length,
-        processedAt: r.processedAt,
-      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Phân tích thất bại");
       setStage("ready");

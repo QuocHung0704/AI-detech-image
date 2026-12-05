@@ -1,4 +1,4 @@
-import type { AnalysisResult, HistoryItem } from "./types";
+import type { AnalysisResult } from "./types";
 import { mockAnalyze } from "./mockAnalyze";
 
 /**
@@ -17,23 +17,4 @@ export async function analyzeImage(file: File, previewUrl: string): Promise<Anal
   const res = await fetch(`${API_URL}/api/analyses`, { method: "POST", body: form });
   if (!res.ok) throw new Error(`Máy chủ trả lỗi ${res.status}`);
   return res.json();
-}
-
-const HISTORY_KEY = "landslide-history";
-
-export function loadLocalHistory(): HistoryItem[] {
-  try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-export function saveLocalHistory(item: HistoryItem) {
-  try {
-    const list = [item, ...loadLocalHistory()].slice(0, 12);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
-  } catch {
-    /* bỏ qua khi trình duyệt chặn storage */
-  }
 }

@@ -1,6 +1,6 @@
 import type { Region } from "./types";
 
-/** Vẽ ảnh + vùng khoanh đỏ lên canvas (dùng cho tải PNG và thumbnail lịch sử) */
+/** Vẽ ảnh + vùng khoanh đỏ lên canvas (dùng cho tải PNG kết quả) */
 export function renderAnnotated(
   img: HTMLImageElement,
   regions: Region[],

@@ -50,7 +50,9 @@ app:
     max-bytes: 10485760
     allowed-types: image/jpeg,image/png,image/webp
   ai:
-    # fake | gemini | ollama (gemini, ollama làm ở các bước sau)
-    provider: fake
+    provider: ${AI_PROVIDER:fake}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-2.5-flash}
   cors:
     allowed-origins: http://localhost:3000

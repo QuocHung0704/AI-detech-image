@@ -21,7 +21,7 @@ class RiskClassifierTest {
     private static final double[][] SQUARE_20 = {{0.0, 0.0}, {0.2, 0.0}, {0.2, 0.2}, {0.0, 0.2}};
 
     private static AiAnalysis ai(Verdict verdict, double probability, List<AiRegion> regions, List<AiEvidence> evidence) {
-        return new AiAnalysis(verdict, probability, regions, evidence, "giải thích", null, "test", "test");
+        return new AiAnalysis(verdict, probability, regions, evidence, "giải thích", null, "test", "test", null);
     }
 
     @Test

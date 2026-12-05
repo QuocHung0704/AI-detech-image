@@ -44,6 +44,7 @@ public class FakeAnalyzer implements VisionAnalyzer {
                         + "ruộng cày hay đất san lấp vì nằm trên sườn dốc và có hình dạng dòng chảy.",
                 "Kết quả giả lập (FakeAnalyzer), dùng để thử luồng dữ liệu; chưa phải AI thật.",
                 "fake",
-                "fake-mud-creek");
+                "fake-mud-creek",
+                null);
     }
 }

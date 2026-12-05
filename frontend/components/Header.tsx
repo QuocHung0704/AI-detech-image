@@ -8,7 +8,6 @@ import { ArrowUpRight, Mountain } from "lucide-react";
 const NAV = [
   { href: "/", label: "Trang chủ" },
   { href: "/analyze", label: "Phân tích ảnh" },
-  { href: "/history", label: "Lịch sử" },
 ];
 
 /** Nội dung tab: sáng lên ngay khi bấm (pending), có vạch chạy báo đang chuyển trang */
@@ -43,7 +42,7 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Tải trước cả 3 trang ngay khi mở web để bấm tab là chuyển tức thì
+  // Tải trước các trang ngay khi mở web để bấm tab là chuyển tức thì
   useEffect(() => {
     NAV.forEach((n) => router.prefetch(n.href));
   }, [router]);
