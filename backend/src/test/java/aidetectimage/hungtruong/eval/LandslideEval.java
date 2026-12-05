@@ -313,7 +313,7 @@ class LandslideEval {
                 env.getOrDefault("GEMINI_MODEL", "gemini-3.5-flash"), timeout);
         AppProperties.Groq groq = new AppProperties.Groq(env.get("GROQ_API_KEY"),
                 env.getOrDefault("GROQ_MODEL", "qwen/qwen3.8-27b"), timeout);
-        AppProperties props = new AppProperties(null, new AppProperties.Ai(provider, promptVersion, gemini, groq), null);
+        AppProperties props = new AppProperties(null, new AppProperties.Ai(provider, null, promptVersion, gemini, groq), null);
         return switch (provider) {
             case "groq" -> new GroqAnalyzer(props, MAPPER);
             case "gemini" -> new GeminiAnalyzer(props, MAPPER);

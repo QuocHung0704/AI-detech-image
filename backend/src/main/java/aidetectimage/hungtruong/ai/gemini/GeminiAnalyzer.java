@@ -4,10 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import aidetectimage.hungtruong.ai.AiAnalysis;
@@ -20,8 +17,6 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-@Component
-@ConditionalOnProperty(name = "app.ai.provider", havingValue = "gemini")
 public class GeminiAnalyzer implements VisionAnalyzer {
 
     private static final String BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
@@ -35,7 +30,6 @@ public class GeminiAnalyzer implements VisionAnalyzer {
     private final String prompt;
     private final JsonNode schema;
 
-    @Autowired
     public GeminiAnalyzer(AppProperties props, ObjectMapper mapper) {
         this(RestClient.builder().baseUrl(BASE_URL).requestFactory(AiCalls.requestFactory(props.ai().gemini().timeout())),
                 props.ai().gemini(), new Prompts(props.ai().promptVersion()), mapper, Duration.ofSeconds(2));
