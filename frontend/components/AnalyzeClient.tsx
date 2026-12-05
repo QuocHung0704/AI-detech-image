@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Download, FileImage, RotateCcw, Sparkles, X } from "lucide-react";
 import type { AnalysisResult } from "@/lib/types";
-import { analyzeImage } from "@/lib/api";
+import { USING_MOCK, analyzeImage } from "@/lib/api";
 import { loadImage } from "@/lib/mockAnalyze";
 import { renderAnnotated } from "@/lib/annotate";
 import UploadDropzone from "./UploadDropzone";
@@ -75,6 +75,8 @@ export default function AnalyzeClient() {
     setFile(null);
     setUrl(null);
     setResult(null);
+    setError(null);
+    setActiveId(null);
     setStage("idle");
   }
 
@@ -124,6 +126,11 @@ export default function AnalyzeClient() {
           {result && (
             <p className="mt-2 text-sm text-zinc-500">
               Mã phân tích <span className="font-mono text-zinc-300">{result.id}</span> · {result.fileName}
+              {USING_MOCK && (
+                <span className="ml-2 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-200 ring-1 ring-amber-500/25">
+                  AI giả lập
+                </span>
+              )}
             </p>
           )}
         </div>

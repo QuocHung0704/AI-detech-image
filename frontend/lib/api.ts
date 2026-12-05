@@ -2,19 +2,42 @@ import type { AnalysisResult } from "./types";
 import { mockAnalyze } from "./mockAnalyze";
 
 /**
- * Điểm tích hợp backend.
- * Khi có Spring Boot: đặt NEXT_PUBLIC_API_URL và gọi
- *   POST {API_URL}/api/analyses (multipart/form-data, field "file")
- * trả về đúng cấu trúc AnalysisResult.
+ * Điểm tích hợp backend: POST {API_URL}/api/analyses (multipart, field "file").
+ * Đặt NEXT_PUBLIC_API_URL trong frontend/.env.local (giá trị được gắn vào bundle lúc build).
+ * Không đặt thì dùng AI giả lập trong mockAnalyze.ts.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+
+export const USING_MOCK = !API_URL;
+
+/** AI miễn phí có thể chậm và backend tự thử lại; quá mốc này thì báo lỗi */
+const TIMEOUT_MS = 180_000;
 
 export async function analyzeImage(file: File, previewUrl: string): Promise<AnalysisResult> {
   if (!API_URL) return mockAnalyze(file, previewUrl);
 
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch(`${API_URL}/api/analyses`, { method: "POST", body: form });
-  if (!res.ok) throw new Error(`Máy chủ trả lỗi ${res.status}`);
-  return res.json();
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/analyses`, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") {
+      throw new Error("AI phản hồi quá lâu. Vui lòng thử lại sau ít phút.");
+    }
+    throw new Error("Không kết nối được máy chủ phân tích. Hãy kiểm tra backend đã chạy chưa rồi thử lại.");
+  }
+
+  if (!res.ok) {
+    const body: unknown = await res.json().catch(() => null);
+    const message =
+      body && typeof body === "object" && "message" in body && typeof body.message === "string" ? body.message : null;
+    throw new Error(message ?? `Máy chủ trả lỗi ${res.status}. Vui lòng thử lại.`);
+  }
+  return (await res.json()) as AnalysisResult;
 }

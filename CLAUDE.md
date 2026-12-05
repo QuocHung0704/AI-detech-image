@@ -12,7 +12,7 @@ Người dùng chỉ upload ảnh → VLM miễn phí (đang dùng Groq `qwen/qw
 - [x] 1. Demo UI (AI giả `frontend/lib/mockAnalyze.ts`) — chờ khách duyệt
 - [ ] 2. Chọn VLM + prompt, kiểm tra trên ảnh thật của khách
 - [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [x] B6 Gemini + Groq · [ ] B7 đánh giá prompt · B9 giới hạn lượt (theo IP) · B10 Docker
-- [ ] 4. Nối frontend (khối "Vì sao AI kết luận như vậy")
+- [x] 4. Nối frontend: `lib/api.ts` gọi backend khi có `NEXT_PUBLIC_API_URL`, khối "Vì sao AI kết luận như vậy" trong `RiskSummary`
 - [ ] 5. Triển khai AWS EC2
 
 **Đã bỏ (quyết định 2026-12-02):** lịch sử cho người dùng (kể cả trang `/history` ở frontend), đăng nhập/JWT (B8), lưu ảnh và S3 (B5). Ảnh chỉ nằm trong bộ nhớ lúc phân tích, `imageUrl` trả về là data URL.
@@ -24,7 +24,7 @@ Server tự tính diện tích và mức nguy cơ, kết luận/khuyến nghị 
 ## Lệnh
 - Frontend (`frontend/`): `npm run dev` · `npm run demo` (dùng khi demo khách) · trước khi báo xong: `npm run lint`, `npm run build`, `npm run check:encoding`.
 - Backend (`backend/`): `.\mvnw.cmd test` · `.\mvnw.cmd spring-boot:run` → `:8080/actuator/health`.
-- Nối hai bên: `$env:NEXT_PUBLIC_API_URL="http://localhost:8080"` rồi `npm run dev`.
+- Nối hai bên: `frontend/.env.local` chứa `NEXT_PUBLIC_API_URL=http://localhost:8080` (git bỏ qua; giá trị gắn vào bundle lúc build nên đổi xong phải chạy lại `npm run dev`/`npm run demo`). Không có biến này thì frontend dùng AI giả `mockAnalyze.ts` và hiện nhãn "AI giả lập". Backend chỉ cho CORS từ `http://localhost:3000`.
 
 ## Backend
 - PostgreSQL 18 cài trên máy (cổng 5432, DB `geoguard`; test dùng DB `geoguard_test`). Không dùng Docker/Testcontainers cho DB. Schema do Flyway quản lý; migration đã chạy thì không sửa, thêm `V<n>__…` mới.
