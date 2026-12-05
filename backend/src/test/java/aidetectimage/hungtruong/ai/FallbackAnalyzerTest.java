@@ -76,7 +76,7 @@ class FallbackAnalyzerTest {
                 new AppProperties.Ai(provider, fallback, Prompts.DEFAULT_VERSION,
                         new AppProperties.Gemini("gemini-key", "gemini-3.5-flash", Duration.ofSeconds(5)),
                         new AppProperties.Groq(groqKey, "qwen/qwen3.8-27b", Duration.ofSeconds(5))),
-                null);
+                null, null);
     }
 
     @Test
