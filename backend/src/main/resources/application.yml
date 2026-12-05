@@ -55,5 +55,9 @@ app:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.5-flash}
       timeout: 90s
+    groq:
+      api-key: ${GROQ_API_KEY:}
+      model: ${GROQ_MODEL:qwen/qwen3.8-27b}
+      timeout: 90s
   cors:
     allowed-origins: http://localhost:3000
