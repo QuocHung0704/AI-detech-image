@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Test;
 import aidetectimage.hungtruong.ai.AiAnalysis;
 import aidetectimage.hungtruong.ai.AiAnalysis.AiEvidence;
 import aidetectimage.hungtruong.ai.AiAnalysis.AiRegion;
+import aidetectimage.hungtruong.ai.Effect;
 import aidetectimage.hungtruong.ai.FakeAnalyzer;
+import aidetectimage.hungtruong.ai.RegionKind;
 import aidetectimage.hungtruong.ai.Verdict;
 
 class RiskClassifierTest {
@@ -34,7 +36,9 @@ class RiskClassifierTest {
         assertThat(a.affectedAreaPercent()).isCloseTo(34.5, within(0.1));
         assertThat(a.regions()).hasSize(1);
         assertThat(a.confidence()).isCloseTo(0.961, within(1e-9));
-        assertThat(a.evidence()).allMatch(e -> Integer.valueOf(1).equals(e.regionId()));
+        assertThat(a.evidence()).filteredOn(e -> e.effect() == Effect.RAISES)
+                .allMatch(e -> Integer.valueOf(1).equals(e.regionId()));
+        assertThat(a.riskProbability()).isCloseTo(0.95, within(1e-9));
         assertThat(a.conclusion()).contains("34.5%");
     }
 
@@ -139,5 +143,80 @@ class RiskClassifierTest {
         assertThat(a.evidence()).hasSize(2);
         assertThat(a.evidence().get(0).regionId()).isEqualTo(1);
         assertThat(a.evidence().get(1).regionId()).isNull();
+    }
+
+    private static AiAnalysis predicted(Verdict verdict, double probability, RiskLevel riskLevel, double riskProbability,
+            List<AiRegion> regions) {
+        return new AiAnalysis(verdict, probability, riskLevel, riskProbability, regions,
+                List.of(new AiEvidence("Taluy dựng đứng", "chi tiết", Effect.RAISES, 0)),
+                "giải thích", null, "test", "test", null);
+    }
+
+    @Test
+    void noLandslideYetButRiskyTerrainUsesPredictedLevel() {
+        AiRegion risk = new AiRegion("Đoạn taluy có vết nứt", RegionKind.RISK, SQUARE_20, 0.7, "nứt", null);
+
+        RiskClassifier.Assessment a = classifier.assess(predicted(Verdict.NO_LANDSLIDE, 0.1, RiskLevel.HIGH, 0.7,
+                List.of(risk)));
+
+        assertThat(a.level()).isEqualTo(RiskLevel.HIGH);
+        assertThat(a.riskProbability()).isCloseTo(0.7, within(1e-9));
+        assertThat(a.affectedAreaPercent()).isZero();
+        assertThat(a.regions()).singleElement().satisfies(r -> assertThat(r.kind()).isEqualTo(RegionKind.RISK));
+        assertThat(a.evidence().getFirst().regionId()).isEqualTo(1);
+        assertThat(a.conclusion()).startsWith("Chưa thấy sạt lở đã xảy ra").contains("cao");
+    }
+
+    @Test
+    void stableTerrainDropsRiskRegionsAndExplainsLowRisk() {
+        AiRegion risk = new AiRegion("x", RegionKind.RISK, SQUARE_20, 0.4, null, null);
+
+        RiskClassifier.Assessment a = classifier.assess(predicted(Verdict.NO_LANDSLIDE, 0.05, RiskLevel.NONE, 0.03,
+                List.of(risk)));
+
+        assertThat(a.level()).isEqualTo(RiskLevel.NONE);
+        assertThat(a.regions()).isEmpty();
+        assertThat(a.riskProbability()).isCloseTo(0.03, within(1e-9));
+        assertThat(a.conclusion()).contains("ổn định");
+    }
+
+    @Test
+    void largeSlideOutranksLowPredictionAndRaisesRiskProbability() {
+        RiskClassifier.Assessment a = classifier.assess(predicted(Verdict.LANDSLIDE, 0.9, RiskLevel.LOW, 0.2,
+                List.of(new AiRegion("x", SQUARE_20, 0.9, null))));
+
+        assertThat(a.level()).isEqualTo(RiskLevel.MEDIUM);
+        assertThat(a.riskProbability()).isCloseTo(0.9, within(1e-9));
+        assertThat(a.conclusion()).startsWith("Phát hiện 1 vùng sạt lở");
+    }
+
+    @Test
+    void predictionOutranksSmallSlide() {
+        double[][] small = {{0.0, 0.0}, {0.1, 0.0}, {0.1, 0.1}, {0.0, 0.1}};
+
+        RiskClassifier.Assessment a = classifier.assess(predicted(Verdict.LANDSLIDE, 0.9, RiskLevel.CRITICAL, 0.92,
+                List.of(new AiRegion("x", small, 0.9, null))));
+
+        assertThat(a.level()).isEqualTo(RiskLevel.CRITICAL);
+        assertThat(a.affectedAreaPercent()).isCloseTo(1, within(1e-9));
+    }
+
+    @Test
+    void missingRiskLevelFallsBackToRiskProbabilityThenToOldBehaviour() {
+        assertThat(classifier.assess(predicted(Verdict.NO_LANDSLIDE, 0.1, null, 0.65, List.of())).level())
+                .isEqualTo(RiskLevel.HIGH);
+        RiskClassifier.Assessment legacy = classifier.assess(ai(Verdict.NO_LANDSLIDE, 0.1, List.of(), List.of()));
+        assertThat(legacy.level()).isEqualTo(RiskLevel.NONE);
+        assertThat(legacy.riskProbability()).isCloseTo(0.1, within(1e-9));
+    }
+
+    @Test
+    void notApplicableIgnoresPrediction() {
+        RiskClassifier.Assessment a = classifier.assess(predicted(Verdict.NOT_APPLICABLE, 0, RiskLevel.HIGH, 0.7,
+                List.of(new AiRegion("x", RegionKind.RISK, SQUARE_20, 0.7, null, null))));
+
+        assertThat(a.level()).isEqualTo(RiskLevel.NONE);
+        assertThat(a.riskProbability()).isZero();
+        assertThat(a.regions()).isEmpty();
     }
 }

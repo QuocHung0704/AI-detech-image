@@ -51,6 +51,11 @@ public class Analysis {
 
     private double probability;
 
+    private Double riskProbability;
+
+    @Enumerated(EnumType.STRING)
+    private RiskLevel aiRiskLevel;
+
     private double confidence;
 
     private double affectedAreaPercent;

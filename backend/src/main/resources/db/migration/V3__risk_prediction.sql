@@ -1,0 +1,6 @@
+ALTER TABLE analyses ADD COLUMN risk_probability DOUBLE PRECISION;
+ALTER TABLE analyses ADD COLUMN ai_risk_level VARCHAR(10)
+    CHECK (ai_risk_level IN ('NONE', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'));
+
+ALTER TABLE regions ADD COLUMN kind VARCHAR(10) NOT NULL DEFAULT 'LANDSLIDE'
+    CHECK (kind IN ('LANDSLIDE', 'RISK'));

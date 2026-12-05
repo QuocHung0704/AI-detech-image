@@ -3,12 +3,20 @@ export type RiskLevel = "NONE" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 /** Kết luận thô của AI: có sạt lở, không, chưa chắc, hay ảnh không phải địa hình */
 export type Verdict = "LANDSLIDE" | "NO_LANDSLIDE" | "UNCERTAIN" | "NOT_APPLICABLE";
 
+/** LANDSLIDE: vùng đã sạt lở · RISK: vùng chưa sạt nhưng có nguy cơ sạt */
+export type RegionKind = "LANDSLIDE" | "RISK";
+
+/** RAISES: yếu tố làm tăng nguy cơ · LOWERS: yếu tố giúp ổn định */
+export type Effect = "RAISES" | "LOWERS";
+
 /** Toạ độ chuẩn hoá 0..1 theo chiều rộng / cao của ảnh */
 export type Point = [number, number];
 
 export interface Region {
   id: number;
   label: string;
+  /** Không có thì coi là LANDSLIDE */
+  kind?: RegionKind;
   polygon: Point[];
   /** % diện tích ảnh mà vùng này chiếm */
   areaPercent: number;
@@ -21,6 +29,7 @@ export interface Region {
 export interface Evidence {
   sign: string;
   detail: string | null;
+  effect?: Effect | null;
   regionId: number | null;
 }
 
@@ -38,8 +47,10 @@ export interface AnalysisResult {
   processingMs: number;
   processedAt: string;
   verdict: Verdict;
-  /** Xác suất 0..1 ảnh có sạt lở */
+  /** Xác suất 0..1 ảnh cho thấy sạt lở đã hoặc đang xảy ra */
   probability: number;
+  /** Khả năng 0..1 xảy ra sạt lở (mới hoặc tiếp diễn) khi mưa lớn kéo dài */
+  riskProbability: number;
   explanation: string | null;
   evidence: Evidence[];
   imageNotes: string | null;

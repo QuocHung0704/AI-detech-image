@@ -68,6 +68,7 @@ public class AnalysisService {
                 processedAt,
                 a.verdict(),
                 a.probability(),
+                a.riskProbability(),
                 ai.explanation(),
                 a.evidence(),
                 ai.imageNotes());
@@ -82,6 +83,8 @@ public class AnalysisService {
             e.setRiskLevel(a.level());
             e.setVerdict(a.verdict());
             e.setProbability(a.probability());
+            e.setRiskProbability(a.riskProbability());
+            e.setAiRiskLevel(ai.riskLevel());
             e.setConfidence(a.confidence());
             e.setAffectedAreaPercent(a.affectedAreaPercent());
             e.setConclusion(a.conclusion());
@@ -98,6 +101,7 @@ public class AnalysisService {
                 AnalysisRegion region = new AnalysisRegion();
                 region.setIdx(r.id());
                 region.setLabel(r.label());
+                region.setKind(r.kind());
                 region.setPolygon(Arrays.stream(r.polygon()).map(p -> List.of(p[0], p[1])).toList());
                 region.setAreaPercent(r.areaPercent());
                 region.setConfidence(r.confidence());

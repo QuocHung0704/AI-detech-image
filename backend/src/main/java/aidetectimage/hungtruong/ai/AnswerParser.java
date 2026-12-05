@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import aidetectimage.hungtruong.ai.AiAnalysis.AiEvidence;
 import aidetectimage.hungtruong.ai.AiAnalysis.AiRegion;
 import aidetectimage.hungtruong.common.ApiException;
+import aidetectimage.hungtruong.risk.RiskLevel;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -45,8 +46,10 @@ public class AnswerParser {
             throw badResponse();
         }
         return new AiAnalysis(
-                verdict(result.path("verdict")),
+                named(Verdict.class, result.path("verdict")),
                 number(result.path("probability")),
+                named(RiskLevel.class, result.path("riskLevel")),
+                number(result.path("riskProbability")),
                 regions(result.path("regions"), width, height),
                 evidence(result.path("evidence")),
                 text(result.path("explanation")),
@@ -86,13 +89,13 @@ public class AnswerParser {
         return s.substring(firstLineEnd + 1, lastFence).trim();
     }
 
-    private static Verdict verdict(JsonNode node) {
+    private static <E extends Enum<E>> E named(Class<E> type, JsonNode node) {
         String v = text(node);
         if (v == null) {
             return null;
         }
         try {
-            return Verdict.valueOf(v.toUpperCase(Locale.ROOT));
+            return Enum.valueOf(type, v.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -108,8 +111,10 @@ public class AnswerParser {
             for (JsonNode p : r.path("points")) {
                 addPoint(points, number(p.path("x")), number(p.path("y")), width, height);
             }
+            RegionKind kind = named(RegionKind.class, r.path("kind"));
             out.add(new AiRegion(
                     text(r.path("label")),
+                    kind == null ? RegionKind.LANDSLIDE : kind,
                     points.toArray(double[][]::new),
                     number(r.path("confidence")),
                     text(r.path("reason")),
@@ -144,7 +149,8 @@ public class AnswerParser {
         for (JsonNode e : node) {
             JsonNode idx = e.path("regionIndex");
             Integer regionIndex = idx.isIntegralNumber() ? idx.intValue() : null;
-            out.add(new AiEvidence(text(e.path("sign")), text(e.path("detail")), regionIndex));
+            out.add(new AiEvidence(text(e.path("sign")), text(e.path("detail")),
+                    named(Effect.class, e.path("effect")), regionIndex));
         }
         return out;
     }

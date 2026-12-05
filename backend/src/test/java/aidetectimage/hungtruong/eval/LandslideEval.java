@@ -29,6 +29,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import aidetectimage.hungtruong.ai.AiAnalysis;
 import aidetectimage.hungtruong.ai.AiAnalysis.AiRegion;
 import aidetectimage.hungtruong.ai.Prompts;
+import aidetectimage.hungtruong.ai.RegionKind;
 import aidetectimage.hungtruong.ai.VisionAnalyzer;
 import aidetectimage.hungtruong.ai.gemini.GeminiAnalyzer;
 import aidetectimage.hungtruong.ai.groq.GroqAnalyzer;
@@ -49,8 +50,8 @@ class LandslideEval {
 
     record Item(String id, Path file, String expected, List<double[][]> truth) {}
 
-    record Run(Item item, int run, String verdict, double probability, double iouFinal, double iouPolygon,
-            double iouBox, double areaPercent, long ms, Integer outputTokens, String error) {}
+    record Run(Item item, int run, String verdict, double probability, String risk, double iouFinal,
+            double iouPolygon, double iouBox, double areaPercent, long ms, Integer outputTokens, String error) {}
 
     @Test
     void evaluate() throws Exception {
@@ -102,14 +103,22 @@ class LandslideEval {
         try {
             ai = analyzeWithQuotaWait(analyzer, bytes, mime);
         } catch (ApiException e) {
-            return new Run(item, run, "LỖI", 0, 0, 0, 0, 0, 0, null, e.code());
+            return new Run(item, run, "LỖI", 0, "", 0, 0, 0, 0, 0, null, e.code());
         }
         long ms = (System.nanoTime() - started) / 1_000_000;
 
-        List<double[][]> finals = classifier.assess(ai).regions().stream().map(RegionDto::polygon).toList();
+        RiskClassifier.Assessment assessment = classifier.assess(ai);
+        List<double[][]> finals = assessment.regions().stream().filter(r -> r.kind() == RegionKind.LANDSLIDE)
+                .map(RegionDto::polygon).toList();
+        List<double[][]> riskZones = assessment.regions().stream().filter(r -> r.kind() == RegionKind.RISK)
+                .map(RegionDto::polygon).toList();
+        String risk = String.format(Locale.ROOT, "%s %.2f", assessment.level(), assessment.riskProbability());
         List<double[][]> polygons = new ArrayList<>();
         List<double[][]> boxes = new ArrayList<>();
         for (AiRegion region : ai.regions() == null ? List.<AiRegion>of() : ai.regions()) {
+            if (region.kind() == RegionKind.RISK) {
+                continue;
+            }
             double[][] p = PolygonMath.clamp(region.polygon());
             if (p.length >= 3) {
                 polygons.add(p);
@@ -126,8 +135,8 @@ class LandslideEval {
         double iouBox = scored ? iou(item.truth(), boxes) : Double.NaN;
         double area = finals.stream().mapToDouble(PolygonMath::areaPercent).sum();
 
-        drawOverlay(item, run, item.truth(), finals, boxes, out);
-        return new Run(item, run, ai.verdict() == null ? "?" : ai.verdict().name(), ai.probability(), iouFinal,
+        drawOverlay(item, run, item.truth(), finals, riskZones, boxes, out);
+        return new Run(item, run, ai.verdict() == null ? "?" : ai.verdict().name(), ai.probability(), risk, iouFinal,
                 iouPolygon, iouBox, area, ms, outputTokens(ai.rawResponse()), null);
     }
 
@@ -188,7 +197,7 @@ class LandslideEval {
     }
 
     private static void drawOverlay(Item item, int run, List<double[][]> truth, List<double[][]> finals,
-            List<double[][]> boxes, Path out) throws IOException {
+            List<double[][]> riskZones, List<double[][]> boxes, Path out) throws IOException {
         BufferedImage src = ImageIO.read(item.file().toFile());
         if (src == null) {
             return;
@@ -204,6 +213,7 @@ class LandslideEval {
         draw(g, truth, w, h, new Color(34, 197, 94), new BasicStroke(stroke));
         draw(g, boxes, w, h, new Color(250, 204, 21), new BasicStroke(stroke / 1.5f, BasicStroke.CAP_BUTT,
                 BasicStroke.JOIN_MITER, 10f, new float[] {12f, 8f}, 0f));
+        draw(g, riskZones, w, h, new Color(249, 115, 22), new BasicStroke(stroke));
         draw(g, finals, w, h, new Color(239, 68, 68), new BasicStroke(stroke));
         g.dispose();
         ImageIO.write(img, "png", out.resolve(item.id() + "-" + run + ".png").toFile());
@@ -228,13 +238,16 @@ class LandslideEval {
                 .append(promptVersion).append("` · ").append(runs).append(" lần mỗi ảnh\n");
         sb.append("- IoU = diện tích giao / diện tích hợp giữa vùng AI và vùng chuẩn (1 là trùng hoàn toàn). ")
                 .append("`IoU hiển thị` là vùng người dùng thấy; `chỉ đa giác` và `chỉ khung` để so cách trả lời.\n");
-        sb.append("- Ảnh vẽ vùng: xanh lá = vùng chuẩn, đỏ = vùng hiển thị, vàng nét đứt = khung AI.\n\n");
-        sb.append("| Ảnh | Lần | Kết luận AI | Xác suất | IoU hiển thị | Chỉ đa giác | Chỉ khung | Diện tích | Thời gian | Token ra |\n");
-        sb.append("|---|---|---|---|---|---|---|---|---|---|\n");
+        sb.append("- IoU chỉ tính vùng đã sạt (LANDSLIDE); vùng có nguy cơ (RISK) không có vùng chuẩn nên không tính.\n");
+        sb.append("- `Nguy cơ` = mức nguy cơ cuối cùng và khả năng xảy ra sạt lở mà người dùng thấy.\n");
+        sb.append("- Ảnh vẽ vùng: xanh lá = vùng chuẩn, đỏ = vùng đã sạt, cam = vùng có nguy cơ, vàng nét đứt = khung AI.\n\n");
+        sb.append("| Ảnh | Lần | Kết luận AI | Xác suất | Nguy cơ | IoU hiển thị | Chỉ đa giác | Chỉ khung | Diện tích | Thời gian | Token ra |\n");
+        sb.append("|---|---|---|---|---|---|---|---|---|---|---|\n");
         for (Run r : results) {
             sb.append("| ").append(r.item().id()).append(" | ").append(r.run()).append(" | ")
                     .append(r.error() != null ? "lỗi " + r.error() : r.verdict() + verdictMark(r)).append(" | ")
                     .append(r.error() != null ? "" : fmt(r.probability())).append(" | ")
+                    .append(r.risk()).append(" | ")
                     .append(fmt(r.iouFinal())).append(" | ").append(fmt(r.iouPolygon())).append(" | ")
                     .append(fmt(r.iouBox())).append(" | ")
                     .append(r.error() != null ? "" : String.format(Locale.ROOT, "%.1f%%", r.areaPercent())).append(" | ")
@@ -289,8 +302,9 @@ class LandslideEval {
         if (r.error() != null) {
             return r.item().id() + " #" + r.run() + " lỗi " + r.error();
         }
-        return String.format(Locale.ROOT, "%s #%d %s p=%.2f IoU hiển thị=%s đa giác=%s khung=%s %.1fs", r.item().id(),
-                r.run(), r.verdict(), r.probability(), fmt(r.iouFinal()), fmt(r.iouPolygon()), fmt(r.iouBox()),
+        return String.format(Locale.ROOT, "%s #%d %s p=%.2f nguy cơ=%s IoU hiển thị=%s đa giác=%s khung=%s %.1fs",
+                r.item().id(), r.run(), r.verdict(), r.probability(), r.risk(), fmt(r.iouFinal()), fmt(r.iouPolygon()),
+                fmt(r.iouBox()),
                 r.ms() / 1000.0);
     }
 
