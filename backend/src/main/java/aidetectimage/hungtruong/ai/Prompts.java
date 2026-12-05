@@ -8,7 +8,7 @@ import org.springframework.core.io.ClassPathResource;
 
 public final class Prompts {
 
-    public static final String DEFAULT_VERSION = "landslide-v3";
+    public static final String DEFAULT_VERSION = "landslide-v4";
 
     public static final double NORMALIZED_SCALE = 1000;
 

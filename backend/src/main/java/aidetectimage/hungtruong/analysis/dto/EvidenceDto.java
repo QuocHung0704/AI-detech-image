@@ -1,3 +1,5 @@
 package aidetectimage.hungtruong.analysis.dto;
 
-public record EvidenceDto(String sign, String detail, Integer regionId) {}
+import aidetectimage.hungtruong.ai.Effect;
+
+public record EvidenceDto(String sign, String detail, Effect effect, Integer regionId) {}

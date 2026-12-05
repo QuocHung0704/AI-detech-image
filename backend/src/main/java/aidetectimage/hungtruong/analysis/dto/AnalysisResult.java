@@ -20,6 +20,7 @@ public record AnalysisResult(
         Instant processedAt,
         Verdict verdict,
         double probability,
+        double riskProbability,
         String explanation,
         List<EvidenceDto> evidence,
         String imageNotes) {}

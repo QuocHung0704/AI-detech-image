@@ -1,4 +1,4 @@
-import type { RiskLevel } from "./types";
+import type { Region, RegionKind, RiskLevel } from "./types";
 
 export interface RiskMeta {
   label: string;
@@ -12,39 +12,39 @@ export interface RiskMeta {
 
 export const RISK_META: Record<RiskLevel, RiskMeta> = {
   NONE: {
-    label: "Không phát hiện",
+    label: "Ổn định",
     short: "An toàn",
     badge: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30",
     color: "#10b981",
-    description: "Không có dấu hiệu sạt lở rõ ràng",
+    description: "Địa hình ổn định, khả năng sạt lở rất thấp",
   },
   LOW: {
     label: "Nguy cơ thấp",
     short: "Thấp",
     badge: "bg-lime-500/15 text-lime-300 ring-lime-500/30",
     color: "#84cc16",
-    description: "Sạt lở nhỏ, cục bộ (< 3% diện tích)",
+    description: "Ít yếu tố bất lợi, hoặc sạt nhỏ cục bộ (< 3% diện tích)",
   },
   MEDIUM: {
     label: "Nguy cơ trung bình",
     short: "Trung bình",
     badge: "bg-amber-500/15 text-amber-300 ring-amber-500/30",
     color: "#f59e0b",
-    description: "Sạt lở đáng chú ý (3–10% diện tích)",
+    description: "Nhiều yếu tố bất lợi, có thể sạt khi mưa lớn, hoặc đã sạt 3–10% diện tích",
   },
   HIGH: {
     label: "Nguy cơ cao",
     short: "Cao",
     badge: "bg-orange-500/15 text-orange-300 ring-orange-500/30",
     color: "#f97316",
-    description: "Sạt lở lớn (10–25% diện tích)",
+    description: "Có dấu hiệu mất ổn định, hoặc đã sạt lớn 10–25% diện tích",
   },
   CRITICAL: {
     label: "Nguy cơ rất cao",
     short: "Rất cao",
     badge: "bg-red-500/15 text-red-300 ring-red-500/40",
     color: "#ef4444",
-    description: "Sạt lở nghiêm trọng (> 25% diện tích)",
+    description: "Đang sạt hoặc đe doạ trực tiếp người, công trình (> 25% diện tích)",
   },
 };
 
@@ -58,18 +58,34 @@ export function levelFromArea(areaPercent: number, regionCount: number): RiskLev
   return "CRITICAL";
 }
 
-export const CONCLUSIONS: Record<RiskLevel, (n: number, area: string) => string> = {
-  NONE: () =>
-    "Hệ thống không phát hiện vùng đất trượt, vết nứt hay khối đất đá bị bóc lộ đáng kể trong ảnh. Bề mặt địa hình được đánh giá là ổn định tại thời điểm chụp.",
-  LOW: (n, area) =>
-    `Phát hiện ${n} vùng có dấu hiệu sạt lở nhỏ, chiếm khoảng ${area}% diện tích ảnh. Sạt lở mang tính cục bộ, chưa ảnh hưởng nhiều đến kết cấu sườn dốc nhưng cần được theo dõi, đặc biệt trong mùa mưa.`,
-  MEDIUM: (n, area) =>
-    `Phát hiện ${n} vùng sạt lở với tổng diện tích khoảng ${area}% ảnh. Lớp phủ thực vật bị bóc tách, lộ đất đá bề mặt — có nguy cơ mở rộng nếu tiếp tục mưa lớn kéo dài.`,
-  HIGH: (n, area) =>
-    `Phát hiện ${n} vùng sạt lở lớn, chiếm khoảng ${area}% diện tích ảnh. Khối đất đá dịch chuyển rõ rệt, có khả năng ảnh hưởng tới giao thông và công trình lân cận. Cần cảnh báo và hạn chế tiếp cận khu vực.`,
-  CRITICAL: (n, area) =>
-    `Phát hiện ${n} vùng sạt lở nghiêm trọng, chiếm tới ${area}% diện tích ảnh. Sườn dốc mất ổn định trên diện rộng, nguy cơ sạt lở tiếp diễn rất cao. Khuyến nghị sơ tán và phong toả khu vực ngay lập tức.`,
+export const REGION_KINDS: Record<RegionKind, { label: string; color: string; rgb: string }> = {
+  LANDSLIDE: { label: "Đã sạt lở", color: "#ef4444", rgb: "239,68,68" },
+  RISK: { label: "Có nguy cơ sạt", color: "#f97316", rgb: "249,115,22" },
 };
+
+export const regionKind = (r: Region): RegionKind => r.kind ?? "LANDSLIDE";
+
+/** Chép từ backend RiskTexts.outlook — sửa cả hai */
+export const OUTLOOK: Record<RiskLevel, string> = {
+  NONE: "Địa hình được đánh giá là ổn định, khả năng xảy ra sạt lở rất thấp.",
+  LOW: "Khả năng xảy ra sạt lở thấp: chỉ có yếu tố bất lợi nhỏ hoặc sạt lở mang tính cục bộ, cần theo dõi trong mùa mưa.",
+  MEDIUM:
+    "Khả năng xảy ra sạt lở ở mức trung bình: địa hình có nhiều yếu tố bất lợi, sạt lở có thể xảy ra hoặc mở rộng khi mưa lớn kéo dài.",
+  HIGH: "Khả năng xảy ra sạt lở cao: sườn dốc có dấu hiệu mất ổn định, có thể ảnh hưởng tới giao thông và công trình lân cận. Cần cảnh báo và hạn chế tiếp cận khu vực.",
+  CRITICAL:
+    "Khả năng xảy ra sạt lở rất cao: sườn dốc mất ổn định rõ rệt, sạt lở có thể xảy ra hoặc tiếp diễn bất cứ lúc nào. Khuyến nghị sơ tán và phong toả khu vực ngay.",
+};
+
+/** Chép từ backend RiskTexts.conclusion — sửa cả hai */
+export function conclusion(level: RiskLevel, landslideCount: number, area: string): string {
+  const current =
+    landslideCount > 0
+      ? `Phát hiện ${landslideCount} vùng sạt lở, chiếm khoảng ${area}% diện tích ảnh. `
+      : level === "NONE"
+        ? "Không phát hiện vùng đất trượt, vết nứt hay khối đất đá bị dịch chuyển trong ảnh. "
+        : "Chưa thấy sạt lở đã xảy ra trong ảnh. ";
+  return current + OUTLOOK[level];
+}
 
 export const RECOMMENDATIONS: Record<RiskLevel, string[]> = {
   NONE: [

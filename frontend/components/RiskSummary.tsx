@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Clock, Crosshair, Layers, ShieldAlert, Lightbulb, Brain, HelpCircle, ImageOff, Info, Search } from "lucide-react";
-import type { AnalysisResult } from "@/lib/types";
-import { RISK_META, RISK_ORDER } from "@/lib/riskLevels";
+import { AlertTriangle, CheckCircle2, Clock, Layers, Mountain, ShieldAlert, ShieldCheck, Lightbulb, Brain, HelpCircle, ImageOff, Info, Search, TrendingUp } from "lucide-react";
+import type { AnalysisResult, Evidence } from "@/lib/types";
+import { REGION_KINDS, RISK_META, RISK_ORDER, regionKind } from "@/lib/riskLevels";
 
 interface Props {
   result: AnalysisResult;
@@ -10,9 +10,9 @@ interface Props {
   onActive: (id: number | null) => void;
 }
 
-function Gauge({ value, color }: { value: number; color: string }) {
-  // Nửa vòng tròn, thang 0–40% diện tích
-  const pct = Math.min(1, value / 40);
+/** Nửa vòng tròn, value là phần trăm 0–100 */
+function Gauge({ value, label, color }: { value: number | null; label: string; color: string }) {
+  const pct = value == null ? 0 : Math.min(1, Math.max(0, value / 100));
   const len = Math.PI * 80;
   return (
     <svg viewBox="0 0 200 118" className="w-full max-w-[210px]">
@@ -37,14 +37,20 @@ function Gauge({ value, color }: { value: number; color: string }) {
         style={{ transition: "stroke-dasharray 1s ease-out" }}
       />
       <text x="100" y="88" textAnchor="middle" fill="#ffffff" fontSize="30" fontWeight="700">
-        {value.toFixed(1)}%
+        {value == null ? "—" : `${Math.round(value)}%`}
       </text>
       <text x="100" y="110" textAnchor="middle" fill="#a1a1aa" fontSize="11">
-        diện tích ảnh hưởng
+        {label}
       </text>
     </svg>
   );
 }
+
+const EVIDENCE_GROUPS: { key: string; title: string; icon: typeof TrendingUp; tone: string; match: (e: Evidence) => boolean }[] = [
+  { key: "raises", title: "Yếu tố làm tăng nguy cơ", icon: TrendingUp, tone: "text-orange-300", match: (e) => e.effect === "RAISES" },
+  { key: "lowers", title: "Yếu tố giúp ổn định", icon: ShieldCheck, tone: "text-emerald-300", match: (e) => e.effect === "LOWERS" },
+  { key: "other", title: "Dấu hiệu nhìn thấy trong ảnh", icon: Search, tone: "text-zinc-400", match: (e) => e.effect !== "RAISES" && e.effect !== "LOWERS" },
+];
 
 const NOT_APPLICABLE_META = {
   label: "Không đánh giá được",
@@ -66,7 +72,8 @@ export default function RiskSummary({ result, activeId, onActive }: Props) {
         ? ShieldAlert
         : AlertTriangle;
   const evidence = result.evidence ?? [];
-  const regionLabel = (id: number | null) => result.regions.find((r) => r.id === id)?.label ?? null;
+  const regionOf = (id: number | null) => result.regions.find((r) => r.id === id) ?? null;
+  const riskPercent = notApplicable ? null : (result.riskProbability ?? result.probability) * 100;
 
   return (
     <div className="space-y-4">
@@ -74,7 +81,7 @@ export default function RiskSummary({ result, activeId, onActive }: Props) {
         <div className="absolute -right-16 -top-16 size-56 rounded-full blur-[70px]" style={{ background: `${meta.color}40` }} />
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.16em] text-zinc-400">Kết luận mức độ</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-zinc-400">Dự đoán nguy cơ sạt lở</p>
             <span className={`mt-3 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[15px] font-semibold ring-1 ${meta.badge}`}>
               <Icon className="size-5" /> {meta.label}
             </span>
@@ -85,7 +92,7 @@ export default function RiskSummary({ result, activeId, onActive }: Props) {
             )}
             <p className="mt-3 text-xs text-zinc-400">{meta.description}</p>
           </div>
-          <Gauge value={result.affectedAreaPercent} color={meta.color} />
+          <Gauge value={riskPercent} label="khả năng xảy ra sạt lở" color={meta.color} />
         </div>
 
         <div className="relative mt-5 grid grid-cols-5 gap-1.5">
@@ -106,7 +113,7 @@ export default function RiskSummary({ result, activeId, onActive }: Props) {
         <div className="relative mt-5 grid grid-cols-3 gap-2.5 text-center">
           {[
             { icon: Layers, label: "Số vùng", value: result.regions.length },
-            { icon: Crosshair, label: "Khả năng sạt lở", value: notApplicable ? "—" : `${Math.round(result.probability * 100)}%` },
+            { icon: Mountain, label: "Diện tích đã sạt", value: notApplicable ? "—" : `${result.affectedAreaPercent.toFixed(1)}%` },
             { icon: Clock, label: "Thời gian", value: `${(result.processingMs / 1000).toFixed(1)}s` },
           ].map((s) => (
             <div key={s.label} className="rounded-2xl bg-black/30 px-2 py-3 ring-1 ring-white/5">
@@ -125,37 +132,46 @@ export default function RiskSummary({ result, activeId, onActive }: Props) {
           </h3>
           {result.explanation && <p className="mt-2.5 text-sm leading-relaxed text-zinc-300">{result.explanation}</p>}
 
-          {evidence.length > 0 && (
-            <>
-              <p className="mt-5 text-xs uppercase tracking-[0.14em] text-zinc-500">Dấu hiệu nhìn thấy trong ảnh</p>
-              <ul className="mt-2.5 space-y-2">
-                {evidence.map((e, i) => {
-                  const linked = e.regionId != null && regionLabel(e.regionId) != null;
-                  const active = linked && activeId === e.regionId;
-                  return (
-                    <li
-                      key={`${i}-${e.sign}`}
-                      onMouseEnter={linked ? () => onActive(e.regionId) : undefined}
-                      onMouseLeave={linked ? () => onActive(null) : undefined}
-                      className={`rounded-xl px-3 py-2.5 text-sm ring-1 transition ${
-                        active ? "bg-red-500/10 ring-red-400/30" : "bg-white/[0.02] ring-white/5"
-                      } ${linked ? "cursor-pointer" : ""}`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="font-medium text-zinc-100">{e.sign}</span>
-                        {linked && (
-                          <span className="shrink-0 rounded-md bg-red-500/15 px-1.5 py-0.5 text-[11px] font-medium text-red-200 ring-1 ring-red-400/25">
-                            {regionLabel(e.regionId)}
-                          </span>
-                        )}
-                      </div>
-                      {e.detail && <p className="mt-1 text-zinc-400">{e.detail}</p>}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
+          {EVIDENCE_GROUPS.map((g) => {
+            const items = evidence.filter(g.match);
+            if (items.length === 0) return null;
+            return (
+              <div key={g.key}>
+                <p className={`mt-5 flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] ${g.tone}`}>
+                  <g.icon className="size-3.5" /> {g.title}
+                </p>
+                <ul className="mt-2.5 space-y-2">
+                  {items.map((e, i) => {
+                    const region = e.regionId != null ? regionOf(e.regionId) : null;
+                    const kind = region ? REGION_KINDS[regionKind(region)] : null;
+                    const active = region != null && activeId === region.id;
+                    return (
+                      <li
+                        key={`${i}-${e.sign}`}
+                        onMouseEnter={region ? () => onActive(region.id) : undefined}
+                        onMouseLeave={region ? () => onActive(null) : undefined}
+                        style={active && kind ? { background: `rgba(${kind.rgb},0.1)`, boxShadow: `inset 0 0 0 1px rgba(${kind.rgb},0.35)` } : undefined}
+                        className={`rounded-xl px-3 py-2.5 text-sm ring-1 transition ${active ? "ring-transparent" : "bg-white/[0.02] ring-white/5"} ${region ? "cursor-pointer" : ""}`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="font-medium text-zinc-100">{e.sign}</span>
+                          {region && kind && (
+                            <span
+                              className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white"
+                              style={{ background: `rgba(${kind.rgb},0.2)`, boxShadow: `inset 0 0 0 1px rgba(${kind.rgb},0.35)` }}
+                            >
+                              {region.label}
+                            </span>
+                          )}
+                        </div>
+                        {e.detail && <p className="mt-1 text-zinc-400">{e.detail}</p>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
 
           {result.imageNotes && (
             <p className="mt-5 flex gap-2.5 rounded-xl bg-black/30 px-3 py-2.5 text-xs leading-relaxed text-zinc-400 ring-1 ring-white/5">
@@ -192,31 +208,39 @@ export default function RiskSummary({ result, activeId, onActive }: Props) {
 
       {result.regions.length > 0 && (
         <div className="glass rounded-[2rem] p-6">
-          <h3 className="font-semibold">Chi tiết vùng phát hiện</h3>
+          <h3 className="font-semibold">Chi tiết vùng khoanh</h3>
           <ul className="mt-3 space-y-1.5">
-            {result.regions.map((r) => (
-              <li
-                key={r.id}
-                onMouseEnter={() => onActive(r.id)}
-                onMouseLeave={() => onActive(null)}
-                className={`rounded-xl px-3 py-2.5 text-sm transition ${activeId === r.id ? "bg-red-500/10 ring-1 ring-red-400/30" : "hover:bg-white/[0.03]"}`}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2.5 font-medium">
-                    <span className="size-3 rounded-sm border-2 border-red-500 bg-red-500/30" />
-                    {r.label}
-                  </span>
-                  <span className="tabular-nums text-zinc-300">{(r.confidence * 100).toFixed(0)}% tin cậy</span>
-                </div>
-                <div className="mt-2 flex items-center gap-3">
-                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/5">
-                    <div className="h-full rounded-full bg-linear-to-r from-red-500 to-orange-400" style={{ width: `${Math.min(100, (r.areaPercent / 40) * 100)}%` }} />
+            {result.regions.map((r) => {
+              const kind = REGION_KINDS[regionKind(r)];
+              const active = activeId === r.id;
+              return (
+                <li
+                  key={r.id}
+                  onMouseEnter={() => onActive(r.id)}
+                  onMouseLeave={() => onActive(null)}
+                  style={active ? { background: `rgba(${kind.rgb},0.1)`, boxShadow: `inset 0 0 0 1px rgba(${kind.rgb},0.35)` } : undefined}
+                  className={`rounded-xl px-3 py-2.5 text-sm transition ${active ? "" : "hover:bg-white/[0.03]"}`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2.5 font-medium">
+                      <span className="size-3 shrink-0 rounded-sm border-2" style={{ borderColor: kind.color, background: `rgba(${kind.rgb},0.3)` }} />
+                      <span className="truncate">{r.label}</span>
+                      <span className="shrink-0 text-[11px] font-normal" style={{ color: kind.color }}>
+                        {kind.label}
+                      </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-zinc-300">{(r.confidence * 100).toFixed(0)}% tin cậy</span>
                   </div>
-                  <span className="w-24 text-right text-xs tabular-nums text-zinc-500">{r.areaPercent.toFixed(1)}% diện tích</span>
-                </div>
-                {r.reason && <p className="mt-2 text-xs leading-relaxed text-zinc-400">{r.reason}</p>}
-              </li>
-            ))}
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/5">
+                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, (r.areaPercent / 40) * 100)}%`, background: kind.color }} />
+                    </div>
+                    <span className="w-24 text-right text-xs tabular-nums text-zinc-500">{r.areaPercent.toFixed(1)}% diện tích</span>
+                  </div>
+                  {r.reason && <p className="mt-2 text-xs leading-relaxed text-zinc-400">{r.reason}</p>}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

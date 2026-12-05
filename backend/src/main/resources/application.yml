@@ -54,7 +54,7 @@ app:
   ai:
     provider: ${AI_PROVIDER:fake}
     fallback-provider: ${AI_FALLBACK_PROVIDER:}
-    prompt-version: ${AI_PROMPT_VERSION:landslide-v3}
+    prompt-version: ${AI_PROMPT_VERSION:landslide-v4}
     gemini:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.5-flash}
@@ -65,7 +65,7 @@ app:
       timeout: 60s
   rate-limit:
     per-minute: ${RATE_LIMIT_PER_MINUTE:3}
-    per-day: ${RATE_LIMIT_PER_DAY:20}
-    total-per-day: ${RATE_LIMIT_TOTAL_PER_DAY:200}
+    per-day: ${RATE_LIMIT_PER_DAY:10}
+    total-per-day: ${RATE_LIMIT_TOTAL_PER_DAY:60}
   cors:
     allowed-origins: http://localhost:3000

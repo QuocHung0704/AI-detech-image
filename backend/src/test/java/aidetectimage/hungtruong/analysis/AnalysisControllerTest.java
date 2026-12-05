@@ -81,8 +81,12 @@ class AnalysisControllerTest {
                 .andExpect(jsonPath("$.verdict").value("LANDSLIDE"))
                 .andExpect(jsonPath("$.probability").value(0.93))
                 .andExpect(jsonPath("$.explanation").isString())
-                .andExpect(jsonPath("$.evidence", hasSize(3)))
+                .andExpect(jsonPath("$.riskProbability").value(0.95))
+                .andExpect(jsonPath("$.regions[0].kind").value("LANDSLIDE"))
+                .andExpect(jsonPath("$.evidence", hasSize(4)))
                 .andExpect(jsonPath("$.evidence[0].regionId").value(1))
+                .andExpect(jsonPath("$.evidence[0].effect").value("RAISES"))
+                .andExpect(jsonPath("$.evidence[3].effect").value("LOWERS"))
                 .andExpect(jsonPath("$.imageNotes").isString());
     }
 

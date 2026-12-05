@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Image as ImageIcon, ScanSearch } from "lucide-react";
-import type { AnalysisResult } from "@/lib/types";
+import type { AnalysisResult, RegionKind } from "@/lib/types";
+import { REGION_KINDS, regionKind } from "@/lib/riskLevels";
 
 interface Props {
   result: AnalysisResult;
@@ -20,6 +21,7 @@ const TABS: { id: View; label: string; icon: typeof ImageIcon }[] = [
 export default function ResultViewer({ result, activeId, onActive }: Props) {
   const [view, setView] = useState<View>("overlay");
   const [opacity, setOpacity] = useState(30);
+  const kinds = (Object.keys(REGION_KINDS) as RegionKind[]).filter((k) => result.regions.some((r) => regionKind(r) === k));
 
   return (
     <div className="glass ring-gradient self-start overflow-hidden rounded-[2rem] lg:sticky lg:top-24">
@@ -59,18 +61,20 @@ export default function ResultViewer({ result, activeId, onActive }: Props) {
                 {result.regions.map((r) => {
                   const pts = r.polygon.map((p) => p.join(",")).join(" ");
                   const active = activeId === r.id;
+                  const kind = REGION_KINDS[regionKind(r)];
                   return (
                     <g key={r.id} onMouseEnter={() => onActive(r.id)} onMouseLeave={() => onActive(null)} className="cursor-pointer">
-                      <polygon points={pts} fill="#ef4444" fillOpacity={(active ? opacity + 15 : opacity) / 100} className="transition-[fill-opacity]" />
+                      <polygon points={pts} fill={kind.color} fillOpacity={(active ? opacity + 15 : opacity) / 100} className="transition-[fill-opacity]" />
                       <polygon
                         points={pts}
                         fill="none"
-                        stroke="#ef4444"
+                        stroke={kind.color}
                         strokeWidth={active ? 4 : 3}
                         strokeDasharray="10 6"
                         strokeLinejoin="round"
                         vectorEffect="non-scaling-stroke"
-                        className="animate-dash drop-shadow-[0_0_6px_rgba(239,68,68,0.9)]"
+                        className="animate-dash"
+                        style={{ filter: `drop-shadow(0 0 6px rgba(${kind.rgb},0.9))` }}
                       />
                     </g>
                   );
@@ -78,12 +82,18 @@ export default function ResultViewer({ result, activeId, onActive }: Props) {
               </svg>
               {result.regions.map((r) => {
                 const top = r.polygon.reduce((a, p) => (p[1] < a[1] ? p : a));
+                const kind = REGION_KINDS[regionKind(r)];
                 return (
                   <span
                     key={r.id}
-                    style={{ left: `${top[0] * 100}%`, top: `${top[1] * 100}%` }}
-                    className={`pointer-events-none absolute -translate-x-1/2 ${top[1] < 0.08 ? "translate-y-1" : "-translate-y-[130%]"} whitespace-nowrap rounded-lg px-2 py-0.5 text-xs font-semibold text-white shadow-[0_4px_20px_-4px_rgba(239,68,68,0.9)] transition ${
-                      activeId === r.id ? "scale-110 bg-red-500" : "bg-red-500/90"
+                    style={{
+                      left: `${top[0] * 100}%`,
+                      top: `${top[1] * 100}%`,
+                      background: kind.color,
+                      boxShadow: `0 4px 20px -4px rgba(${kind.rgb},0.9)`,
+                    }}
+                    className={`pointer-events-none absolute -translate-x-1/2 ${top[1] < 0.08 ? "translate-y-1" : "-translate-y-[130%]"} whitespace-nowrap rounded-lg px-2 py-0.5 text-xs font-semibold text-white transition ${
+                      activeId === r.id ? "scale-110" : "opacity-90"
                     }`}
                   >
                     {r.label} · {(r.confidence * 100).toFixed(0)}%
@@ -95,6 +105,16 @@ export default function ResultViewer({ result, activeId, onActive }: Props) {
           <div className="hud-corners pointer-events-none absolute -inset-1.5 opacity-60" />
         </div>
       </div>
+      {view === "overlay" && kinds.length > 0 && (
+        <div className="flex flex-wrap gap-4 border-t border-white/5 px-5 py-2.5 text-xs text-zinc-400">
+          {kinds.map((k) => (
+            <span key={k} className="flex items-center gap-2">
+              <span className="size-3 rounded-sm border-2" style={{ borderColor: REGION_KINDS[k].color, background: `rgba(${REGION_KINDS[k].rgb},0.3)` }} />
+              {REGION_KINDS[k].label}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

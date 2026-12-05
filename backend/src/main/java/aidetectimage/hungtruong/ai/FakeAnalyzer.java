@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import aidetectimage.hungtruong.ai.AiAnalysis.AiEvidence;
 import aidetectimage.hungtruong.ai.AiAnalysis.AiRegion;
+import aidetectimage.hungtruong.risk.RiskLevel;
 
 @Component
 @ConditionalOnProperty(name = "app.ai.provider", havingValue = "fake", matchIfMissing = true)
@@ -27,15 +28,20 @@ public class FakeAnalyzer implements VisionAnalyzer {
 
         List<AiEvidence> evidence = List.of(
                 new AiEvidence("Vết trượt lộ đất/đá trơ trên sườn dốc",
-                        "Bề mặt đất màu nâu xám bị bóc lộ hoàn toàn trên diện rộng.", 0),
+                        "Bề mặt đất màu nâu xám bị bóc lộ hoàn toàn trên diện rộng.", Effect.RAISES, 0),
                 new AiEvidence("Ranh giới đứt gãy thảm thực vật",
-                        "Mép vùng cây bụi bị cắt đột ngột dọc hai bên khối trượt.", 0),
+                        "Mép vùng cây bụi bị cắt đột ngột dọc hai bên khối trượt.", Effect.RAISES, 0),
                 new AiEvidence("Khối đất đá tích tụ ở chân dốc",
-                        "Vật liệu trượt dồn xuống, lấn ra mép nước ở phía dưới.", 0));
+                        "Vật liệu trượt dồn xuống, lấn ra mép nước ở phía dưới.", Effect.RAISES, 0),
+                new AiEvidence("Hai bên sườn còn cây bụi phủ kín",
+                        "Phần sườn ngoài khối trượt vẫn còn thảm cây giữ đất, chưa thấy vết nứt mới.", Effect.LOWERS,
+                        null));
 
         return new AiAnalysis(
                 Verdict.LANDSLIDE,
                 0.93,
+                RiskLevel.CRITICAL,
+                0.95,
                 List.of(slide),
                 evidence,
                 "Ảnh cho thấy một khối trượt lớn trên sườn dốc ven biển. Thảm thực vật bị bóc mất trên một dải rộng, "
