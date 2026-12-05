@@ -17,8 +17,6 @@ public class AnswerParser {
 
     public static final String BAD_RESPONSE = "AI_BAD_RESPONSE";
 
-    private static final double COORDINATE_SCALE = 1000.0;
-
     private final ObjectMapper mapper;
 
     public AnswerParser(ObjectMapper mapper) {
@@ -37,6 +35,11 @@ public class AnswerParser {
     }
 
     public AiAnalysis parse(String answer, String provider, String modelName, String rawResponse) {
+        return parse(answer, provider, modelName, rawResponse, Prompts.NORMALIZED_SCALE, Prompts.NORMALIZED_SCALE);
+    }
+
+    public AiAnalysis parse(String answer, String provider, String modelName, String rawResponse,
+            double width, double height) {
         JsonNode result = read(stripFence(answer == null ? "" : answer.trim()));
         if (!result.isObject() || !result.has("verdict")) {
             throw badResponse();
@@ -44,7 +47,7 @@ public class AnswerParser {
         return new AiAnalysis(
                 verdict(result.path("verdict")),
                 number(result.path("probability")),
-                regions(result.path("regions")),
+                regions(result.path("regions"), width, height),
                 evidence(result.path("evidence")),
                 text(result.path("explanation")),
                 text(result.path("imageNotes")),
@@ -95,7 +98,7 @@ public class AnswerParser {
         }
     }
 
-    private static List<AiRegion> regions(JsonNode node) {
+    private static List<AiRegion> regions(JsonNode node, double width, double height) {
         List<AiRegion> out = new ArrayList<>();
         for (JsonNode r : node) {
             List<double[]> points = new ArrayList<>();
@@ -103,7 +106,7 @@ public class AnswerParser {
                 double x = number(p.path("x"));
                 double y = number(p.path("y"));
                 if (Double.isFinite(x) && Double.isFinite(y)) {
-                    points.add(new double[] {x / COORDINATE_SCALE, y / COORDINATE_SCALE});
+                    points.add(new double[] {x / width, y / height});
                 }
             }
             out.add(new AiRegion(

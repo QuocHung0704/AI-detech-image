@@ -58,6 +58,7 @@ class GeminiAnalyzerTest {
                 .andExpect(jsonPath("$.contents[0].parts[0].inlineData.mimeType").value("image/png"))
                 .andExpect(jsonPath("$.contents[0].parts[0].inlineData.data").value("AQID"))
                 .andExpect(jsonPath("$.systemInstruction.parts[0].text").value(Matchers.containsString("sạt lở")))
+                .andExpect(jsonPath("$.contents[0].parts[1].text").value(Matchers.containsString("thang 0 đến 1000")))
                 .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.properties.verdict.enum[0]").value("LANDSLIDE"))
                 .andRespond(withSuccess(ok(), MediaType.APPLICATION_JSON));
