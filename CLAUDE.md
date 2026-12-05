@@ -11,7 +11,7 @@ Người dùng chỉ upload ảnh → VLM miễn phí (đang dùng Gemini `gemin
 ## Lộ trình
 - [x] 1. Demo UI (AI giả `frontend/lib/mockAnalyze.ts`) — chờ khách duyệt
 - [ ] 2. Chọn VLM + prompt: [x] chọn Gemini + `landslide-v3` trên 4 ảnh mẫu · [ ] kiểm tra trên ảnh thật của khách (cần khách gửi, có cả ảnh không sạt lở)
-- [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [x] B6 Gemini + Groq · [ ] B7 đánh giá prompt · [x] B9 giới hạn lượt (theo IP) · [ ] B10 Docker
+- [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [x] B6 Gemini + Groq · [ ] B7 đánh giá prompt · [x] B9 giới hạn lượt (theo IP) · [x] B10 Docker
 - [x] 4. Nối frontend: `lib/api.ts` gọi backend khi có `NEXT_PUBLIC_API_URL`, khối "Vì sao AI kết luận như vậy" trong `RiskSummary`
 - [ ] 5. Triển khai AWS EC2
 
@@ -24,6 +24,7 @@ Server tự tính diện tích và mức nguy cơ, kết luận/khuyến nghị 
 ## Lệnh
 - Frontend (`frontend/`): `npm run dev` · `npm run demo` (dùng khi demo khách) · trước khi báo xong: `npm run lint`, `npm run build`, `npm run check:encoding`.
 - Backend (`backend/`): `.\mvnw.cmd test` · `.\mvnw.cmd spring-boot:run` → `:8080/actuator/health`.
+- Docker (thư mục gốc, để chạy trên server): `docker compose up -d --build` → `http://localhost:${HTTP_PORT}`. Biến lấy từ `.env` ở thư mục gốc (git bỏ qua; mẫu `.env.example`): `SITE_URL` (dùng làm CORS), `HTTP_PORT`, `DB_PASSWORD`, khoá AI, `RATE_LIMIT_*`. Gồm `db` (postgres:18, volume `db-data`, không mở cổng ra ngoài), `backend` (profile `prod`), `frontend` (Next `output: standalone` chỉ bật khi `NEXT_OUTPUT=standalone`, build với `NEXT_PUBLIC_API_URL=/` = gọi `/api` cùng tên miền), `nginx` (`deploy/nginx.conf`: `/api/` → backend, chặn `/actuator/`, nhận ảnh ≤12MB, chờ 200s, ghi đè `X-Forwarded-For` bằng IP thật để không giả IP né giới hạn). Chưa có HTTPS (bước 5). Trên máy dev vẫn chạy DB/backend/frontend trực tiếp như dưới.
 - Nối hai bên: `frontend/.env.local` chứa `NEXT_PUBLIC_API_URL=http://localhost:8080` (git bỏ qua; giá trị gắn vào bundle lúc build nên đổi xong phải chạy lại `npm run dev`/`npm run demo`). Không có biến này thì frontend dùng AI giả `mockAnalyze.ts` và hiện nhãn "AI giả lập". Backend chỉ cho CORS từ `http://localhost:3000`.
 
 ## Backend
