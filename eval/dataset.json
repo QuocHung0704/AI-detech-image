@@ -305,6 +305,12 @@
       "file": "eval/images/hinh-nen-do-hoa.jpg",
       "expected": "NOT_APPLICABLE",
       "regions": []
+    },
+    {
+      "id": "cu-chi-go-dat",
+      "file": "eval/images/cu-chi.jpg",
+      "expected": "NO_LANDSLIDE",
+      "regions": []
     }
   ]
 }
