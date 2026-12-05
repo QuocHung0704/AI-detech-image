@@ -173,7 +173,7 @@ export default function AnalyzeClient() {
             </div>
             <div className="space-y-3 rounded-2xl bg-black/30 p-5 text-sm text-zinc-400 ring-1 ring-white/5">
               <p className="font-medium text-zinc-200">AI sẽ thực hiện:</p>
-              {["Phân đoạn ảnh tìm vùng đất đá bị bóc lộ, dịch chuyển", "Khoanh đỏ từng vùng kèm độ tin cậy", "Đánh giá mức độ theo 5 cấp và đưa ra khuyến nghị", "Dựng mô hình 3D để quan sát trực quan"].map((t) => (
+              {["Phân đoạn ảnh tìm vùng đất đá bị bóc lộ, dịch chuyển", "Khoanh đỏ từng vùng kèm độ tin cậy", "Đánh giá mức độ theo 5 cấp và đưa ra khuyến nghị", "Giải thích vì sao AI kết luận như vậy"].map((t) => (
                 <p key={t} className="flex gap-2.5">
                   <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" /> {t}
                 </p>

@@ -5,7 +5,7 @@
 Người dùng chỉ upload ảnh → VLM miễn phí (đang dùng Gemini `gemini-3.5-flash`; có sẵn Groq `qwen/qwen3.8-27b`) với prompt cố định trong backend → có sạt lở không, xác suất, khoanh vùng, mức độ 5 cấp, khuyến nghị, giải thích. Không train model. UI và thông báo lỗi bằng tiếng Việt. Cập nhật file này khi đổi kiến trúc, API hoặc xong một bước lộ trình.
 
 ## Cấu trúc
-- `frontend/` — Next.js 16.4, React 19, Tailwind 4, three.js. Đọc `frontend/AGENTS.md` trước khi viết code Next.
+- `frontend/` — Next.js 16.4, React 19, Tailwind 4. Đã bỏ mô hình 3D (2026-12-05): một ảnh không dựng được cảnh 360°, khách thấy xấu. Đọc `frontend/AGENTS.md` trước khi viết code Next.
 - `backend/` — Spring Boot 4.2, Java 21, Maven Wrapper, package `aidetectimage.hungtruong`.
 
 ## Lộ trình

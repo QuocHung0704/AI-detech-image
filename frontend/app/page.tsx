@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Boxes,
+  Lightbulb,
   Brain,
   FileText,
   Radar,
@@ -77,7 +77,7 @@ export default function Home() {
           {[
             ["< 5 giây", "Thời gian phân tích một ảnh"],
             ["5 cấp độ", "Thang đánh giá nguy cơ"],
-            ["2D + 3D", "Trực quan hoá kết quả"],
+            ["Có giải thích", "Nêu rõ dấu hiệu AI nhìn thấy"],
             ["24/7", "Hệ thống sẵn sàng"],
           ].map(([v, l]) => (
             <div key={l} className="px-6 py-7 text-center">
@@ -149,23 +149,22 @@ export default function Home() {
             </div>
           </TiltCard>
 
-          {/* 3D */}
+          {/* Giải thích */}
           <TiltCard className="glass overflow-hidden rounded-3xl">
             <div className="flex h-full flex-col p-7">
-              <Boxes className="size-7 text-cyan-300" />
-              <h3 className="mt-4 text-xl font-semibold">Mô hình 3D tương tác</h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">Dựng ảnh thành địa hình nổi khối — xoay, phóng to để quan sát vùng sạt từ mọi góc.</p>
-              <div className="relative mt-6 flex flex-1 items-end justify-center [perspective:600px]">
-                <div className="relative h-28 w-44 [transform:rotateX(58deg)_rotateZ(-38deg)] [transform-style:preserve-3d]">
-                  {[0, 1, 2].map((k) => (
-                    <div
-                      key={k}
-                      className="absolute inset-0 rounded-xl border border-cyan-300/30 bg-linear-to-br from-emerald-400/20 to-cyan-500/10"
-                      style={{ transform: `translateZ(${k * 22}px)` }}
-                    />
-                  ))}
-                  <div className="absolute left-1/3 top-1/4 h-12 w-14 rounded-[40%] border-2 border-red-400 bg-red-500/30 shadow-[0_0_20px_rgba(239,68,68,0.8)] [transform:translateZ(46px)]" />
-                </div>
+              <Lightbulb className="size-7 text-cyan-300" />
+              <h3 className="mt-4 text-xl font-semibold">Giải thích vì sao</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">AI nêu từng dấu hiệu nhìn thấy trong ảnh và chỉ vào vùng tương ứng, để bạn tự kiểm tra lại kết luận.</p>
+              <div className="mt-6 space-y-2 text-xs">
+                {[
+                  ["Vết trượt lộ đất đá trơ", "Mảng đất nâu bị bóc lộ trên sườn dốc"],
+                  ["Khối đất tích tụ ở chân dốc", "Vật liệu dồn xuống, lấn ra mép đường"],
+                ].map(([sign, detail]) => (
+                  <div key={sign} className="rounded-xl bg-black/30 p-3 ring-1 ring-white/5">
+                    <p className="font-semibold text-cyan-100">{sign}</p>
+                    <p className="mt-0.5 text-zinc-400">{detail}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </TiltCard>
