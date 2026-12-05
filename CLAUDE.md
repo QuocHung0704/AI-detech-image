@@ -11,14 +11,14 @@ Người dùng chỉ upload ảnh → VLM miễn phí (Gemini free; dự phòng 
 ## Lộ trình
 - [x] 1. Demo UI (AI giả `frontend/lib/mockAnalyze.ts`) — chờ khách duyệt
 - [ ] 2. Chọn VLM + prompt, kiểm tra trên ảnh thật của khách
-- [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [ ] B6 Gemini · B7 đánh giá prompt · B9 giới hạn lượt (theo IP) · B10 Docker
+- [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [x] B6 Gemini · [ ] B7 đánh giá prompt · B9 giới hạn lượt (theo IP) · B10 Docker
 - [ ] 4. Nối frontend (khối "Vì sao AI kết luận như vậy")
 - [ ] 5. Triển khai AWS EC2
 
 **Đã bỏ (quyết định 2026-12-02):** lịch sử cho người dùng (kể cả trang `/history` ở frontend), đăng nhập/JWT (B8), lưu ảnh và S3 (B5). Ảnh chỉ nằm trong bộ nhớ lúc phân tích, `imageUrl` trả về là data URL.
 
 ## API
-Chỉ có `POST /api/analyses` (multipart `file`, JPG/PNG/WebP ≤10MB) → `AnalysisResult` như `frontend/lib/types.ts` + `verdict`, `probability`, `explanation`, `evidence[{sign,detail,regionId}]`, `imageNotes`, `Region.reason`. Lỗi: `{code, message}`.
+Chỉ có `POST /api/analyses` (multipart `file`, JPG/PNG/WebP ≤10MB) → `AnalysisResult` như `frontend/lib/types.ts` + `verdict`, `probability`, `explanation`, `evidence[{sign,detail,regionId}]`, `imageNotes`, `Region.reason`. Lỗi: `{code, message}`; lỗi AI: `AI_QUOTA_EXCEEDED`/`AI_UNAVAILABLE` (503), `AI_BAD_RESPONSE`/`AI_BLOCKED` (502).
 Server tự tính diện tích và mức nguy cơ, kết luận/khuyến nghị lấy từ template (`backend/.../risk/RiskTexts` chép từ `frontend/lib/riskLevels.ts` — sửa cả hai).
 
 ## Lệnh
@@ -30,7 +30,8 @@ Server tự tính diện tích và mức nguy cơ, kết luận/khuyến nghị 
 - PostgreSQL 18 cài trên máy (cổng 5432, DB `geoguard`; test dùng DB `geoguard_test`). Không dùng Docker/Testcontainers cho DB. Schema do Flyway quản lý; migration đã chạy thì không sửa, thêm `V<n>__…` mới.
 - DB chỉ để truy vết nội bộ (`analyses`, `regions`, có `raw_response` của AI), không có API đọc ra. Lưu lỗi thì chỉ log, vẫn trả kết quả.
 - Bí mật ở `backend/.env` (cạnh `pom.xml`, UTF-8 không BOM; mẫu: `.env.example`): `DB_*`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_PROVIDER`, `EC2_HOST`/`EC2_USER`/`EC2_SSH_KEY_PATH` (để triển khai, backend không đọc). Không commit, không để trong `src/main/resources`.
-- `@WebMvcTest` phải `@Import(AppConfig.class, …)`. Code backend không viết comment.
+- AI: `AI_PROVIDER=fake|gemini` chọn `FakeAnalyzer` hoặc `ai/gemini/GeminiAnalyzer` (REST `generateContent`, JSON schema, thử lại 1 lần khi 5xx/JSON hỏng). Prompt và schema ở `src/main/resources/prompts/` (`landslide-v1.md`, `landslide-schema.json`); đổi prompt thì tạo file version mới và sửa `GeminiAnalyzer.PROMPT_VERSION`, `model_name` lưu dạng `<model>/<prompt>`. Toạ độ AI trả 0–1000, server chia về 0–1. Model mặc định `gemini-3.5-flash` (`gemini-2.5-flash` không mở cho key mới).
+- Test luôn chạy với profile `test` (`app.ai.provider: fake`) để không gọi Gemini thật; `@WebMvcTest` phải `@Import(AppConfig.class, …)` và `@ActiveProfiles("test")`. Code backend không viết comment.
 
 ## Git
 Repo gốc `C:\AIDetectImage`, remote https://github.com/QuocHung0704/AI-detech-image. Không push thẳng `main`: nhánh `feat/…`/`fix/…`/`docs/…` → push nhánh → `git switch main` → `git pull` → `git merge --no-ff` → push `main`. Không có `gh`. Commit bằng `git commit -F <file>`.
