@@ -10,3 +10,7 @@ management:
 app:
   ai:
     provider: fake
+  rate-limit:
+    per-minute: 0
+    per-day: 0
+    total-per-day: 0

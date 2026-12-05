@@ -61,5 +61,9 @@ app:
       api-key: ${GROQ_API_KEY:}
       model: ${GROQ_MODEL:qwen/qwen3.8-27b}
       timeout: 60s
+  rate-limit:
+    per-minute: ${RATE_LIMIT_PER_MINUTE:3}
+    per-day: ${RATE_LIMIT_PER_DAY:20}
+    total-per-day: ${RATE_LIMIT_TOTAL_PER_DAY:200}
   cors:
     allowed-origins: http://localhost:3000

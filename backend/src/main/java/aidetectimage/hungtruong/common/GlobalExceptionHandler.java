@@ -2,6 +2,7 @@ package aidetectimage.hungtruong.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -14,6 +15,8 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import aidetectimage.hungtruong.ratelimit.RateLimitedException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -21,6 +24,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> handleApi(ApiException ex) {
+        if (ex instanceof RateLimitedException limited) {
+            return ResponseEntity.status(ex.status())
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(limited.retryAfterSeconds()))
+                    .body(new ApiError(ex.code(), ex.getMessage()));
+        }
         return error(ex.status(), ex.code(), ex.getMessage());
     }
 
