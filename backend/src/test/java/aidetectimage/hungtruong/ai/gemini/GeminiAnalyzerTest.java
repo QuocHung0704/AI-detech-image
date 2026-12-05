@@ -24,6 +24,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import aidetectimage.hungtruong.ai.AiAnalysis;
+import aidetectimage.hungtruong.ai.Prompts;
 import aidetectimage.hungtruong.ai.Verdict;
 import aidetectimage.hungtruong.config.AppProperties;
 import tools.jackson.databind.json.JsonMapper;
@@ -65,7 +66,7 @@ class GeminiAnalyzerTest {
 
         server.verify();
         assertThat(ai.verdict()).isEqualTo(Verdict.LANDSLIDE);
-        assertThat(ai.modelName()).isEqualTo("gemini-3.5-flash/" + GeminiAnalyzer.PROMPT_VERSION);
+        assertThat(ai.modelName()).isEqualTo("gemini-3.5-flash/" + Prompts.VERSION);
     }
 
     @Test

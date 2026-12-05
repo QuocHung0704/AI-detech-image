@@ -2,7 +2,7 @@
 
 # GeoGuard AI — phát hiện sạt lở từ ảnh
 
-Người dùng chỉ upload ảnh → VLM miễn phí (Gemini free; dự phòng Ollama + Qwen2.5-VL) với prompt cố định trong backend → có sạt lở không, xác suất, khoanh vùng, mức độ 5 cấp, khuyến nghị, giải thích. Không train model. UI và thông báo lỗi bằng tiếng Việt. Cập nhật file này khi đổi kiến trúc, API hoặc xong một bước lộ trình.
+Người dùng chỉ upload ảnh → VLM miễn phí (đang dùng Groq `qwen/qwen3.8-27b`; có sẵn Gemini; dự phòng Ollama + Qwen2.5-VL) với prompt cố định trong backend → có sạt lở không, xác suất, khoanh vùng, mức độ 5 cấp, khuyến nghị, giải thích. Không train model. UI và thông báo lỗi bằng tiếng Việt. Cập nhật file này khi đổi kiến trúc, API hoặc xong một bước lộ trình.
 
 ## Cấu trúc
 - `frontend/` — Next.js 16.4, React 19, Tailwind 4, three.js. Đọc `frontend/AGENTS.md` trước khi viết code Next.
@@ -11,7 +11,7 @@ Người dùng chỉ upload ảnh → VLM miễn phí (Gemini free; dự phòng 
 ## Lộ trình
 - [x] 1. Demo UI (AI giả `frontend/lib/mockAnalyze.ts`) — chờ khách duyệt
 - [ ] 2. Chọn VLM + prompt, kiểm tra trên ảnh thật của khách
-- [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [x] B6 Gemini · [ ] B7 đánh giá prompt · B9 giới hạn lượt (theo IP) · B10 Docker
+- [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [x] B6 Gemini + Groq · [ ] B7 đánh giá prompt · B9 giới hạn lượt (theo IP) · B10 Docker
 - [ ] 4. Nối frontend (khối "Vì sao AI kết luận như vậy")
 - [ ] 5. Triển khai AWS EC2
 
@@ -29,9 +29,11 @@ Server tự tính diện tích và mức nguy cơ, kết luận/khuyến nghị 
 ## Backend
 - PostgreSQL 18 cài trên máy (cổng 5432, DB `geoguard`; test dùng DB `geoguard_test`). Không dùng Docker/Testcontainers cho DB. Schema do Flyway quản lý; migration đã chạy thì không sửa, thêm `V<n>__…` mới.
 - DB chỉ để truy vết nội bộ (`analyses`, `regions`, có `raw_response` của AI), không có API đọc ra. Lưu lỗi thì chỉ log, vẫn trả kết quả.
-- Bí mật ở `backend/.env` (cạnh `pom.xml`, UTF-8 không BOM; mẫu: `.env.example`): `DB_*`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_PROVIDER`, `EC2_HOST`/`EC2_USER`/`EC2_SSH_KEY_PATH` (để triển khai, backend không đọc). Không commit, không để trong `src/main/resources`.
-- AI: `AI_PROVIDER=fake|gemini` chọn `FakeAnalyzer` hoặc `ai/gemini/GeminiAnalyzer` (REST `generateContent`, JSON schema, thử lại 1 lần khi 5xx/JSON hỏng). Prompt và schema ở `src/main/resources/prompts/` (`landslide-v1.md`, `landslide-schema.json`); đổi prompt thì tạo file version mới và sửa `GeminiAnalyzer.PROMPT_VERSION`, `model_name` lưu dạng `<model>/<prompt>`. Toạ độ AI trả 0–1000, server chia về 0–1. Model mặc định `gemini-3.5-flash` (`gemini-2.5-flash` không mở cho key mới).
-- Test luôn chạy với profile `test` (`app.ai.provider: fake`) để không gọi Gemini thật; `@WebMvcTest` phải `@Import(AppConfig.class, …)` và `@ActiveProfiles("test")`. Code backend không viết comment.
+- Bí mật ở `backend/.env` (cạnh `pom.xml`, UTF-8 không BOM; mẫu: `.env.example`): `DB_*`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `AI_PROVIDER`, `EC2_HOST`/`EC2_USER`/`EC2_SSH_KEY_PATH` (để triển khai, backend không đọc). Không commit, không để trong `src/main/resources`.
+- AI: `AI_PROVIDER=fake|gemini|groq` (đang dùng `groq`) chọn `FakeAnalyzer`, `ai/gemini/GeminiAnalyzer` (REST `generateContent` + `responseSchema`) hoặc `ai/groq/GroqAnalyzer` (OpenAI `chat/completions`, `response_format: json_object`, ảnh data URL). Phần chung ở `ai/`: `AnswerParser` (JSON trả lời → `AiAnalysis`), `AiCalls.withRetry` (thử lại 1 lần khi 5xx, JSON hỏng, mất kết nối, hoặc 429 chỉ cần đợi ≤10s; còn lại → `AI_*`), `ImageShrinker` (ảnh >3MB thu về JPEG ≤2048px cho Groq; WebP lớn không đọc được → 413), `Prompts`.
+- Prompt ở `src/main/resources/prompts/`: `landslide-v1.md` (dùng chung), `landslide-schema.json` (Gemini), `landslide-format.md` (Groq, mô tả JSON trong prompt). Đổi prompt thì tạo file version mới và sửa `Prompts.VERSION`; `model_name` lưu dạng `<model>/<prompt>`. Toạ độ AI trả 0–1000, server chia về 0–1.
+- Groq miễn phí: `qwen/qwen3.8-27b` giới hạn 1000 token ra/phút (~1–2 ảnh/phút, mỗi ảnh ~10–20s). Gemini: model `gemini-3.5-flash` (`gemini-2.5-flash` không mở cho key mới); key Groq có dạng `gsk_`, Gemini dạng `AQ.`/`AIza`.
+- Test luôn chạy với profile `test` (`app.ai.provider: fake`) để không gọi AI thật; `@WebMvcTest` phải `@Import(AppConfig.class, …)` và `@ActiveProfiles("test")`. Code backend không viết comment.
 
 ## Git
 Repo gốc `C:\AIDetectImage`, remote https://github.com/QuocHung0704/AI-detech-image. Không push thẳng `main`: nhánh `feat/…`/`fix/…`/`docs/…` → push nhánh → `git switch main` → `git pull` → `git merge --no-ff` → push `main`. Không có `gh`. Commit bằng `git commit -F <file>`.
