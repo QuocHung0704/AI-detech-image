@@ -30,6 +30,7 @@ public class GroqAnalyzer implements VisionAnalyzer {
 
     static final String PROVIDER = "groq";
     static final int MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+    static final int MAX_IMAGE_SIDE = 1000;
 
     private static final String BASE_URL = "https://api.groq.com/openai/v1";
 
@@ -63,12 +64,16 @@ public class GroqAnalyzer implements VisionAnalyzer {
 
     @Override
     public AiAnalysis analyze(byte[] image, String mimeType) {
-        ImageShrinker.Image fitted = ImageShrinker.fit(image, mimeType, MAX_IMAGE_BYTES);
-        String request = mapper.writeValueAsString(buildRequest(fitted.bytes(), fitted.mimeType()));
-        return AiCalls.withRetry("Groq", retryDelay, () -> parse(call(request)));
+        ImageShrinker.Image fitted = ImageShrinker.fit(image, mimeType, MAX_IMAGE_BYTES, MAX_IMAGE_SIDE);
+        boolean pixels = fitted.width() > 0 && fitted.height() > 0;
+        String userText = pixels ? Prompts.pixelUserText(fitted.width(), fitted.height()) : Prompts.normalizedUserText();
+        double width = pixels ? fitted.width() : Prompts.NORMALIZED_SCALE;
+        double height = pixels ? fitted.height() : Prompts.NORMALIZED_SCALE;
+        String request = mapper.writeValueAsString(buildRequest(fitted.bytes(), fitted.mimeType(), userText));
+        return AiCalls.withRetry("Groq", retryDelay, () -> parse(call(request), width, height));
     }
 
-    ObjectNode buildRequest(byte[] image, String mimeType) {
+    ObjectNode buildRequest(byte[] image, String mimeType, String userText) {
         ObjectNode req = mapper.createObjectNode();
         req.put("model", model);
         req.put("temperature", 0.2);
@@ -77,13 +82,13 @@ public class GroqAnalyzer implements VisionAnalyzer {
         ArrayNode messages = req.putArray("messages");
         messages.addObject().put("role", "system").put("content", prompt);
         ArrayNode content = messages.addObject().put("role", "user").putArray("content");
-        content.addObject().put("type", "text").put("text", Prompts.USER_TEXT);
+        content.addObject().put("type", "text").put("text", userText);
         content.addObject().put("type", "image_url").putObject("image_url")
                 .put("url", "data:" + mimeType + ";base64," + Base64.getEncoder().encodeToString(image));
         return req;
     }
 
-    AiAnalysis parse(String body) {
+    AiAnalysis parse(String body, double width, double height) {
         JsonNode choice = answers.read(body).path("choices").path(0);
         if (choice.isMissingNode()) {
             throw AnswerParser.badResponse();
@@ -93,7 +98,7 @@ public class GroqAnalyzer implements VisionAnalyzer {
             throw AnswerParser.blocked();
         }
         return answers.parse(AnswerParser.text(choice.path("message").path("content")), PROVIDER,
-                model + "/" + Prompts.VERSION, body);
+                model + "/" + Prompts.VERSION, body, width, height);
     }
 
     private String call(String request) {

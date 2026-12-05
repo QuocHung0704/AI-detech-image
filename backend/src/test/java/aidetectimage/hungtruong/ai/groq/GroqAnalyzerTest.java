@@ -24,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import aidetectimage.hungtruong.TestImages;
 import aidetectimage.hungtruong.ai.AiAnalysis;
 import aidetectimage.hungtruong.ai.Prompts;
 import aidetectimage.hungtruong.ai.Verdict;
@@ -84,6 +85,32 @@ class GroqAnalyzerTest {
         assertThat(ai.provider()).isEqualTo("groq");
         assertThat(ai.modelName()).isEqualTo(MODEL + "/" + Prompts.VERSION);
         assertThat(ai.rawResponse()).contains("\"choices\"");
+    }
+
+    @Test
+    void pixelCoordinatesAreScaledByImageSize() {
+        byte[] png = TestImages.encode("png");
+        server.expect(once(), requestTo(URL))
+                .andExpect(jsonPath("$.messages[1].content[0].text").value(Matchers.containsString("Ảnh rộng 64 px, cao 48 px")))
+                .andRespond(withSuccess(reply("""
+                        {"verdict":"LANDSLIDE","probability":0.9,"regions":[{"label":"a",
+                         "points":[{"x":0,"y":0},{"x":32,"y":0},{"x":32,"y":24},{"x":64,"y":48}],"confidence":0.9,"reason":"r"}],
+                         "evidence":[],"explanation":"e","imageNotes":"n"}
+                        """, "stop"), MediaType.APPLICATION_JSON));
+
+        AiAnalysis ai = analyzer.analyze(png, "image/png");
+
+        assertThat(ai.regions().get(0).polygon()[2]).containsExactly(0.5, 0.5);
+        assertThat(ai.regions().get(0).polygon()[3]).containsExactly(1.0, 1.0);
+    }
+
+    @Test
+    void unreadableSizeFallsBackToNormalizedScale() {
+        server.expect(once(), requestTo(URL))
+                .andExpect(jsonPath("$.messages[1].content[0].text").value(Matchers.containsString("thang 0 đến 1000")))
+                .andRespond(withSuccess(reply(ANSWER, "stop"), MediaType.APPLICATION_JSON));
+
+        assertThat(analyzer.analyze(IMAGE, "image/webp").regions().get(0).polygon()[1][0]).isEqualTo(0.4);
     }
 
     @Test

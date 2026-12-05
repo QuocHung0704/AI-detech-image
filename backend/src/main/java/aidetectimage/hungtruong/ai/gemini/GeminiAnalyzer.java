@@ -71,7 +71,7 @@ public class GeminiAnalyzer implements VisionAnalyzer {
         parts.addObject().putObject("inlineData")
                 .put("mimeType", mimeType)
                 .put("data", Base64.getEncoder().encodeToString(image));
-        parts.addObject().put("text", Prompts.USER_TEXT);
+        parts.addObject().put("text", Prompts.normalizedUserText());
 
         ObjectNode config = req.putObject("generationConfig");
         config.put("temperature", 0.2);

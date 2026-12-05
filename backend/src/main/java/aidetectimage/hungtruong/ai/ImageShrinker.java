@@ -7,36 +7,60 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Iterator;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
 import aidetectimage.hungtruong.common.ApiException;
 
 public final class ImageShrinker {
 
-    public record Image(byte[] bytes, String mimeType) {}
+    public record Image(byte[] bytes, String mimeType, int width, int height) {}
 
-    private static final int[] MAX_SIDES = {2048, 1600, 1280, 1024};
+    private static final double[] STEPS = {1.0, 0.8, 0.64, 0.5};
 
     private ImageShrinker() {
     }
 
-    public static Image fit(byte[] bytes, String mimeType, int maxBytes) {
-        if (bytes.length <= maxBytes) {
-            return new Image(bytes, mimeType);
+    public static Image fit(byte[] bytes, String mimeType, int maxBytes, int maxSide) {
+        int[] size = dimensions(bytes);
+        boolean known = size[0] > 0 && size[1] > 0;
+        if (bytes.length <= maxBytes && (!known || Math.max(size[0], size[1]) <= maxSide)) {
+            return new Image(bytes, mimeType, size[0], size[1]);
         }
         BufferedImage source = decode(bytes);
-        for (int maxSide : MAX_SIDES) {
-            byte[] jpeg = toJpeg(scale(source, maxSide));
+        for (double step : STEPS) {
+            BufferedImage scaled = scale(source, (int) Math.round(maxSide * step));
+            byte[] jpeg = toJpeg(scaled);
             if (jpeg.length <= maxBytes) {
-                return new Image(jpeg, "image/jpeg");
+                return new Image(jpeg, "image/jpeg", scaled.getWidth(), scaled.getHeight());
             }
         }
         throw tooLarge();
+    }
+
+    static int[] dimensions(byte[] bytes) {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            Iterator<ImageReader> readers = in == null ? null : ImageIO.getImageReaders(in);
+            if (readers == null || !readers.hasNext()) {
+                return new int[] {0, 0};
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                return new int[] {reader.getWidth(0), reader.getHeight(0)};
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException e) {
+            return new int[] {0, 0};
+        }
     }
 
     private static BufferedImage decode(byte[] bytes) {
