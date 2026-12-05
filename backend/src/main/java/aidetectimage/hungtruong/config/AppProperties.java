@@ -10,7 +10,7 @@ public record AppProperties(Upload upload, Ai ai, Cors cors) {
 
     public record Upload(long maxBytes, List<String> allowedTypes) {}
 
-    public record Ai(String provider, Gemini gemini, Groq groq) {}
+    public record Ai(String provider, String promptVersion, Gemini gemini, Groq groq) {}
 
     public record Gemini(String apiKey, String model, Duration timeout) {}
 

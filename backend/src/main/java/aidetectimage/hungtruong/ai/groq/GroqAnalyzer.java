@@ -39,15 +39,17 @@ public class GroqAnalyzer implements VisionAnalyzer {
     private final AnswerParser answers;
     private final String model;
     private final Duration retryDelay;
+    private final Prompts prompts;
     private final String prompt;
 
     @Autowired
     public GroqAnalyzer(AppProperties props, ObjectMapper mapper) {
         this(RestClient.builder().baseUrl(BASE_URL).requestFactory(AiCalls.requestFactory(props.ai().groq().timeout())),
-                props.ai().groq(), mapper, Duration.ofSeconds(2));
+                props.ai().groq(), new Prompts(props.ai().promptVersion()), mapper, Duration.ofSeconds(2));
     }
 
-    GroqAnalyzer(RestClient.Builder builder, AppProperties.Groq groq, ObjectMapper mapper, Duration retryDelay) {
+    GroqAnalyzer(RestClient.Builder builder, AppProperties.Groq groq, Prompts prompts, ObjectMapper mapper,
+            Duration retryDelay) {
         if (groq == null || groq.apiKey() == null || groq.apiKey().isBlank()) {
             throw new IllegalStateException("AI_PROVIDER=groq nhưng chưa có GROQ_API_KEY trong backend/.env");
         }
@@ -59,7 +61,8 @@ public class GroqAnalyzer implements VisionAnalyzer {
         this.answers = new AnswerParser(mapper);
         this.model = groq.model().trim();
         this.retryDelay = retryDelay;
-        this.prompt = Prompts.system() + Prompts.load("landslide-format.md");
+        this.prompts = prompts;
+        this.prompt = prompts.system() + prompts.groqFormat();
     }
 
     @Override
@@ -98,7 +101,7 @@ public class GroqAnalyzer implements VisionAnalyzer {
             throw AnswerParser.blocked();
         }
         return answers.parse(AnswerParser.text(choice.path("message").path("content")), PROVIDER,
-                model + "/" + Prompts.VERSION, body, width, height);
+                model + "/" + prompts.version(), body, width, height);
     }
 
     private String call(String request) {

@@ -39,6 +39,38 @@ class RiskClassifierTest {
     }
 
     @Test
+    void polygonIsClippedIntoBox() {
+        double[][] poly = {{0.1, 0.1}, {0.6, 0.1}, {0.6, 0.6}, {0.1, 0.6}};
+        double[] box = {0.2, 0.2, 0.6, 0.6};
+
+        double[][] fitted = PolygonMath.fitToBox(poly, box);
+
+        assertThat(fitted[0]).containsExactly(0.2, 0.2);
+        assertThat(PolygonMath.areaPercent(fitted)).isCloseTo(16, within(1e-9));
+    }
+
+    @Test
+    void thinPolygonFallsBackToBox() {
+        double[][] sliver = {{0.2, 0.2}, {0.6, 0.2}, {0.6, 0.25}, {0.2, 0.25}};
+        double[] box = {0.2, 0.2, 0.6, 0.8};
+
+        double[][] fitted = PolygonMath.fitToBox(sliver, box);
+
+        assertThat(fitted).hasNumberOfRows(4);
+        assertThat(PolygonMath.areaPercent(fitted)).isCloseTo(24, within(1e-9));
+    }
+
+    @Test
+    void missingPolygonUsesBoxAndMissingBoxKeepsPolygon() {
+        assertThat(PolygonMath.areaPercent(PolygonMath.fitToBox(new double[0][], new double[] {0, 0, 0.5, 0.5})))
+                .isCloseTo(25, within(1e-9));
+        assertThat(PolygonMath.fitToBox(SQUARE_20, null)).hasNumberOfRows(4);
+        AiAnalysis ai = ai(Verdict.LANDSLIDE, 0.9,
+                List.of(new AiRegion("x", new double[0][], 0.8, null, new double[] {0.0, 0.0, 0.5, 0.4})), List.of());
+        assertThat(classifier.assess(ai).affectedAreaPercent()).isCloseTo(20, within(1e-9));
+    }
+
+    @Test
     void thresholdsMatchFrontend() {
         assertThat(RiskClassifier.levelFromArea(0, 0)).isEqualTo(RiskLevel.NONE);
         assertThat(RiskClassifier.levelFromArea(2.9, 1)).isEqualTo(RiskLevel.LOW);

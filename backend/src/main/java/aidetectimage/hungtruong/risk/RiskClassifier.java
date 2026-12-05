@@ -46,7 +46,7 @@ public class RiskClassifier {
                 if (r == null) {
                     continue;
                 }
-                double[][] polygon = PolygonMath.clamp(r.polygon());
+                double[][] polygon = PolygonMath.fitToBox(r.polygon(), r.box());
                 double area = PolygonMath.areaPercent(polygon);
                 if (polygon.length < 3 || area < MIN_REGION_AREA_PERCENT) {
                     continue;

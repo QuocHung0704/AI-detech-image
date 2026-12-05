@@ -43,7 +43,7 @@ class GeminiAnalyzerTest {
         server = MockRestServiceServer.bindTo(builder).build();
         analyzer = new GeminiAnalyzer(builder,
                 new AppProperties.Gemini("test-key", "gemini-3.5-flash", Duration.ofSeconds(5)),
-                JsonMapper.builder().build(), Duration.ZERO);
+                new Prompts(Prompts.DEFAULT_VERSION), JsonMapper.builder().build(), Duration.ZERO);
     }
 
     private static String ok() {
@@ -67,7 +67,7 @@ class GeminiAnalyzerTest {
 
         server.verify();
         assertThat(ai.verdict()).isEqualTo(Verdict.LANDSLIDE);
-        assertThat(ai.modelName()).isEqualTo("gemini-3.5-flash/" + Prompts.VERSION);
+        assertThat(ai.modelName()).isEqualTo("gemini-3.5-flash/" + Prompts.DEFAULT_VERSION);
     }
 
     @Test
@@ -119,7 +119,7 @@ class GeminiAnalyzerTest {
     @Test
     void missingKeyFailsAtStartup() {
         assertThatThrownBy(() -> new GeminiAnalyzer(RestClient.builder(),
-                new AppProperties.Gemini(" ", "gemini-3.5-flash", null), JsonMapper.builder().build(), Duration.ZERO))
+                new AppProperties.Gemini(" ", "gemini-3.5-flash", null), new Prompts(Prompts.DEFAULT_VERSION), JsonMapper.builder().build(), Duration.ZERO))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("GEMINI_API_KEY");
     }

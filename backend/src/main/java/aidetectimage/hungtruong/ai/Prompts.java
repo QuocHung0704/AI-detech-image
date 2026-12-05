@@ -8,17 +8,35 @@ import org.springframework.core.io.ClassPathResource;
 
 public final class Prompts {
 
-    public static final String VERSION = "landslide-v2";
+    public static final String DEFAULT_VERSION = "landslide-v3";
 
     public static final double NORMALIZED_SCALE = 1000;
 
     private static final String USER_TEXT = "Phân tích ảnh này theo hướng dẫn và trả về JSON. ";
 
-    private Prompts() {
+    private final String version;
+
+    public Prompts(String version) {
+        this.version = version == null || version.isBlank() ? DEFAULT_VERSION : version.trim();
+        if (!new ClassPathResource(path(this.version + ".md")).exists()) {
+            throw new IllegalStateException("Không có prompt " + path(this.version + ".md") + " (AI_PROMPT_VERSION)");
+        }
     }
 
-    public static String system() {
-        return load(VERSION + ".md");
+    public String version() {
+        return version;
+    }
+
+    public String system() {
+        return load(version + ".md");
+    }
+
+    public String groqFormat() {
+        return load(version + "-format.md");
+    }
+
+    public String geminiSchema() {
+        return load(version + "-schema.json");
     }
 
     public static String normalizedUserText() {
@@ -30,12 +48,15 @@ public final class Prompts {
                 + width + ", y từ 0 đến " + height + ".";
     }
 
-    public static String load(String name) {
-        String path = "prompts/" + name;
+    private static String path(String name) {
+        return "prompts/" + name;
+    }
+
+    private static String load(String name) {
         try {
-            return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
+            return new ClassPathResource(path(name)).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("Không đọc được " + path, e);
+            throw new UncheckedIOException("Không đọc được " + path(name), e);
         }
     }
 }
