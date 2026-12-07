@@ -65,6 +65,18 @@ class RiskClassifierTest {
     }
 
     @Test
+    void narrowDiagonalGullyKeepsItsShape() {
+        double[][] gully = {{0.6, 0.2}, {0.66, 0.2}, {0.92, 0.75}, {0.86, 0.75}};
+        double[] box = {0.6, 0.2, 0.92, 0.75};
+
+        double[][] fitted = PolygonMath.fitToBox(gully, box);
+
+        assertThat(fitted).hasNumberOfRows(4);
+        assertThat(fitted[2]).containsExactly(0.92, 0.75);
+        assertThat(PolygonMath.areaPercent(fitted)).isCloseTo(3.3, within(1e-9));
+    }
+
+    @Test
     void missingPolygonUsesBoxAndMissingBoxKeepsPolygon() {
         assertThat(PolygonMath.areaPercent(PolygonMath.fitToBox(new double[0][], new double[] {0, 0, 0.5, 0.5})))
                 .isCloseTo(25, within(1e-9));
