@@ -29,7 +29,7 @@ export default function AnalysisProgress({ imageUrl }: { imageUrl: string }) {
   const circ = 2 * Math.PI * R;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="glass ring-gradient relative overflow-hidden rounded-[2rem] p-3">
         <div className="relative overflow-hidden rounded-[1.5rem] bg-black">
           {/* eslint-disable-next-line @next/next/no-img-element */}

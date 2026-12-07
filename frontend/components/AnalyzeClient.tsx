@@ -6,6 +6,7 @@ import type { AnalysisResult } from "@/lib/types";
 import { USING_MOCK, analyzeImage } from "@/lib/api";
 import { loadImage } from "@/lib/mockAnalyze";
 import { renderAnnotated } from "@/lib/annotate";
+import { shortName } from "@/lib/imageFile";
 import UploadDropzone from "./UploadDropzone";
 import BeforeImageSlot from "./BeforeImageSlot";
 import AnalysisProgress from "./AnalysisProgress";
@@ -147,7 +148,7 @@ export default function AnalyzeClient() {
           </h1>
           {result && (
             <p className="mt-2 text-sm text-zinc-500">
-              Mã phân tích <span className="font-mono text-zinc-300">{result.id}</span> · {result.fileName}
+              Mã phân tích <span className="font-mono text-zinc-300">{result.id}</span> · <span title={result.fileName}>{shortName(result.fileName, 40)}</span>
               {USING_MOCK && (
                 <span className="ml-2 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-200 ring-1 ring-amber-500/25">
                   AI giả lập
@@ -174,7 +175,7 @@ export default function AnalyzeClient() {
       {stage === "idle" && <UploadDropzone onFile={selectFile} />}
 
       {stage === "ready" && url && file && (
-        <div className="grid animate-fade-up gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <div className="grid animate-fade-up gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="glass ring-gradient relative grid place-items-center overflow-hidden rounded-[2rem] p-4">
             {beforeUrl && beforeFile ? (
               <div className="grid w-full gap-4 sm:grid-cols-2">
@@ -203,7 +204,9 @@ export default function AnalyzeClient() {
                 <FileImage className="size-5 text-zinc-200" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{file.name}</p>
+                <p className="truncate font-semibold" title={file.name}>
+                  {shortName(file.name)}
+                </p>
                 <p className="text-sm text-zinc-500">{(file.size / 1024).toFixed(0)} KB · ảnh hiện tại, sẵn sàng phân tích</p>
               </div>
               <button onClick={reset} aria-label="Bỏ ảnh" className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white">
@@ -230,7 +233,7 @@ export default function AnalyzeClient() {
       {stage === "analyzing" && url && <AnalysisProgress imageUrl={url} />}
 
       {stage === "done" && result && (
-        <div className="grid animate-fade-up gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <div className="grid animate-fade-up gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <ResultViewer result={result} beforeUrl={beforeUrl} activeId={activeId} onActive={setActiveId} />
           <RiskSummary result={result} activeId={activeId} onActive={setActiveId} />
         </div>
