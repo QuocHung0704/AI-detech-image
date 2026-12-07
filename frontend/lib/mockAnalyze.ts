@@ -173,5 +173,6 @@ export async function mockAnalyze(file: File, imageUrl: string): Promise<Analysi
       "Đây là kết quả giả lập: vùng khoanh được tìm theo màu đất/đá trên ảnh, không phải AI thật nên có thể khoanh nhầm (ví dụ nước sông đục cùng màu đất).",
     evidence: [],
     imageNotes: "Chế độ demo, chưa nối máy chủ AI (chưa đặt NEXT_PUBLIC_API_URL).",
+    backupAi: false,
   };
 }
