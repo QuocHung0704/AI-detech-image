@@ -54,4 +54,6 @@ export interface AnalysisResult {
   explanation: string | null;
   evidence: Evidence[];
   imageNotes: string | null;
+  /** true khi AI chính (Gemini) quá tải và AI dự phòng trả lời: vùng khoanh có thể lệch vị trí */
+  backupAi?: boolean;
 }

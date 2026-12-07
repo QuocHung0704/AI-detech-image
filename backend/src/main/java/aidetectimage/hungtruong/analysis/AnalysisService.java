@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -20,6 +21,7 @@ import aidetectimage.hungtruong.analysis.dto.RegionDto;
 import aidetectimage.hungtruong.analysis.entity.Analysis;
 import aidetectimage.hungtruong.analysis.entity.AnalysisRegion;
 import aidetectimage.hungtruong.common.ApiException;
+import aidetectimage.hungtruong.config.AppProperties;
 import aidetectimage.hungtruong.risk.RiskClassifier;
 import aidetectimage.hungtruong.risk.RiskClassifier.Assessment;
 
@@ -32,13 +34,15 @@ public class AnalysisService {
     private final VisionAnalyzer analyzer;
     private final RiskClassifier classifier;
     private final AnalysisRepository repository;
+    private final String primaryProvider;
 
     public AnalysisService(ImageValidator validator, VisionAnalyzer analyzer, RiskClassifier classifier,
-            AnalysisRepository repository) {
+            AnalysisRepository repository, AppProperties props) {
         this.validator = validator;
         this.analyzer = analyzer;
         this.classifier = classifier;
         this.repository = repository;
+        this.primaryProvider = props.ai() == null ? null : props.ai().provider();
     }
 
     public AnalysisResult analyze(MultipartFile file) {
@@ -71,7 +75,15 @@ public class AnalysisService {
                 a.riskProbability(),
                 ai.explanation(),
                 a.evidence(),
-                ai.imageNotes());
+                ai.imageNotes(),
+                answeredByBackup(primaryProvider, ai.provider()));
+    }
+
+    static boolean answeredByBackup(String primary, String answered) {
+        if (primary == null || answered == null || primary.isBlank() || answered.isBlank()) {
+            return false;
+        }
+        return !primary.trim().toLowerCase(Locale.ROOT).equals(answered.trim().toLowerCase(Locale.ROOT));
     }
 
     private UUID saveTrace(String fileName, String mime, AiAnalysis ai, Assessment a, int processingMs,

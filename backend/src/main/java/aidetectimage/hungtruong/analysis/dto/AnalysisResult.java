@@ -23,4 +23,5 @@ public record AnalysisResult(
         double riskProbability,
         String explanation,
         List<EvidenceDto> evidence,
-        String imageNotes) {}
+        String imageNotes,
+        boolean backupAi) {}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Columns2, Image as ImageIcon, ScanSearch } from "lucide-react";
+import { AlertTriangle, Columns2, Image as ImageIcon, ScanSearch } from "lucide-react";
 import type { AnalysisResult, RegionKind } from "@/lib/types";
 import { REGION_KINDS, regionKind } from "@/lib/riskLevels";
 
@@ -150,6 +150,16 @@ export default function ResultViewer({ result, beforeUrl, activeId, onActive }: 
             <div className="hud-corners pointer-events-none absolute -inset-1.5 opacity-60" />
           </div>
         </div>
+      )}
+
+      {result.backupAi && result.regions.length > 0 && (
+        <p className="flex items-start gap-2 border-t border-amber-500/20 bg-amber-500/10 px-5 py-2.5 text-xs leading-relaxed text-amber-200">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Vùng khoanh do AI dự phòng thực hiện (AI chính đang quá tải), có thể lệch vị trí so với chỗ sạt lở thật. Thử phân tích lại sau ít phút để có vùng
+            khoanh chính xác hơn.
+          </span>
+        </p>
       )}
 
       {showsRegions && kinds.length > 0 && (

@@ -87,7 +87,8 @@ class AnalysisControllerTest {
                 .andExpect(jsonPath("$.evidence[0].regionId").value(1))
                 .andExpect(jsonPath("$.evidence[0].effect").value("RAISES"))
                 .andExpect(jsonPath("$.evidence[3].effect").value("LOWERS"))
-                .andExpect(jsonPath("$.imageNotes").isString());
+                .andExpect(jsonPath("$.imageNotes").isString())
+                .andExpect(jsonPath("$.backupAi").value(false));
     }
 
     @Test
