@@ -233,7 +233,11 @@ export default function AnalyzeClient() {
       {stage === "analyzing" && url && <AnalysisProgress imageUrl={url} />}
 
       {stage === "done" && result && (
-        <div className="grid animate-fade-up gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div
+          className={`grid animate-fade-up gap-6 ${
+            beforeUrl ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
+          }`}
+        >
           <ResultViewer result={result} beforeUrl={beforeUrl} activeId={activeId} onActive={setActiveId} />
           <RiskSummary result={result} activeId={activeId} onActive={setActiveId} />
         </div>
