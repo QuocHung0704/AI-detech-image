@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { History, ImagePlus, X } from "lucide-react";
-import { ACCEPT, MAX_MB, checkImage } from "@/lib/imageFile";
+import { ACCEPT, MAX_MB, checkImage, shortName } from "@/lib/imageFile";
 
 interface Props {
   file: File | null;
@@ -31,7 +31,9 @@ export default function BeforeImageSlot({ file, url, onFile, onClear, onError }:
         <img src={url} alt={file.name} className="size-14 shrink-0 rounded-xl object-cover" />
         <div className="min-w-0 flex-1">
           <p className="text-xs uppercase tracking-[0.14em] text-cyan-300">Ảnh trước khi sạt lở</p>
-          <p className="truncate text-sm font-medium">{file.name}</p>
+          <p className="truncate text-sm font-medium" title={file.name}>
+            {shortName(file.name)}
+          </p>
           <p className="text-xs text-zinc-500">{(file.size / 1024).toFixed(0)} KB · chỉ để đối chiếu, AI không phân tích ảnh này</p>
         </div>
         <button onClick={onClear} aria-label="Bỏ ảnh trước" className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white">
