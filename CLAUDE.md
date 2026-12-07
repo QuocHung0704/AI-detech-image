@@ -13,7 +13,7 @@ Người dùng chỉ upload ảnh → VLM miễn phí (đang dùng Gemini `gemin
 - [ ] 2. Chọn VLM + prompt: [x] chọn Gemini + `landslide-v3` trên 4 ảnh mẫu · [x] `landslide-v4` thêm dự đoán nguy cơ (2026-12-06; eval Groq: kết luận đúng 6/6, IoU TB 0.43; eval Gemini chưa đủ vì hết lượt ngày) · [ ] kiểm tra trên ảnh thật của khách (cần khách gửi, có cả ảnh không sạt lở)
 - [ ] 3. Backend: [x] B1 khung + PostgreSQL + Flyway · [x] B2 API + `FakeAnalyzer` · [x] B4 lưu kết quả vào DB để truy vết · [x] B6 Gemini + Groq · [ ] B7 đánh giá prompt · [x] B9 giới hạn lượt (theo IP) · [x] B10 Docker
 - [x] 4. Nối frontend: `lib/api.ts` gọi backend khi có `NEXT_PUBLIC_API_URL`, khối "Vì sao AI kết luận như vậy" trong `RiskSummary`
-- [ ] 5. Triển khai server (Oracle Cloud Always Free hoặc EC2): hướng dẫn từng bước ở `deploy/README.md`; còn thiếu cấu hình HTTPS cho nginx (chờ tên miền)
+- [ ] 5. Triển khai server: hướng dẫn ở `deploy/README.md`. [x] Đã chạy (2026-12-07) trên EC2 `ai-detect-image` (t3.small, Ubuntu 26.04, ap-northeast-1, 4GB swap, Elastic IP = `EC2_HOST` trong `backend/.env`, code ở `~/geoguard`, HTTP cổng 80) · [ ] sao lưu DB tự động (cron) · [ ] HTTPS (chờ tên miền) · [ ] giới hạn SSH theo IP
 
 **Đã bỏ (quyết định 2026-12-02):** lịch sử cho người dùng (kể cả trang `/history` ở frontend), đăng nhập/JWT (B8), lưu ảnh và S3 (B5). Ảnh chỉ nằm trong bộ nhớ lúc phân tích, `imageUrl` trả về là data URL.
 
