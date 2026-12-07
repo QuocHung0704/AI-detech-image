@@ -50,7 +50,7 @@ public class RiskClassifier {
                     continue;
                 }
                 RegionKind kind = r.kind() == null ? RegionKind.LANDSLIDE : r.kind();
-                if (kind == RegionKind.LANDSLIDE && noLandslide) {
+                if (kind == RegionKind.RISK || noLandslide) {
                     continue;
                 }
                 double[][] polygon = PolygonMath.fitToBox(r.polygon(), r.box());
@@ -77,9 +77,6 @@ public class RiskClassifier {
         List<RegionDto> regions = new ArrayList<>();
         Map<Integer, Integer> regionIdByAiIndex = new HashMap<>();
         for (Candidate c : candidates) {
-            if (c.kind() == RegionKind.RISK && level == RiskLevel.NONE) {
-                continue;
-            }
             int id = regions.size() + 1;
             String label = c.label() == null || c.label().isBlank() ? "Vùng " + id : c.label();
             regions.add(new RegionDto(id, label, c.kind(), c.polygon(), c.area(), c.confidence(), c.reason()));

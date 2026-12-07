@@ -153,7 +153,7 @@ class RiskClassifierTest {
     }
 
     @Test
-    void noLandslideYetButRiskyTerrainUsesPredictedLevel() {
+    void noLandslideYetButRiskyTerrainUsesPredictedLevelWithoutDrawingRiskZones() {
         AiRegion risk = new AiRegion("Đoạn taluy có vết nứt", RegionKind.RISK, SQUARE_20, 0.7, "nứt", null);
 
         RiskClassifier.Assessment a = classifier.assess(predicted(Verdict.NO_LANDSLIDE, 0.1, RiskLevel.HIGH, 0.7,
@@ -162,9 +162,24 @@ class RiskClassifierTest {
         assertThat(a.level()).isEqualTo(RiskLevel.HIGH);
         assertThat(a.riskProbability()).isCloseTo(0.7, within(1e-9));
         assertThat(a.affectedAreaPercent()).isZero();
-        assertThat(a.regions()).singleElement().satisfies(r -> assertThat(r.kind()).isEqualTo(RegionKind.RISK));
-        assertThat(a.evidence().getFirst().regionId()).isEqualTo(1);
+        assertThat(a.regions()).isEmpty();
+        assertThat(a.evidence().getFirst().regionId()).isNull();
         assertThat(a.conclusion()).startsWith("Chưa thấy sạt lở đã xảy ra").contains("cao");
+    }
+
+    @Test
+    void riskZonesAreNeverDrawnNextToSlides() {
+        AiRegion slide = new AiRegion("Rãnh xói bên trái", SQUARE_20, 0.9, null);
+        AiRegion risk = new AiRegion("Đoạn taluy đất trống phía trên", RegionKind.RISK, SQUARE_20, 0.7, null, null);
+
+        RiskClassifier.Assessment a = classifier.assess(predicted(Verdict.LANDSLIDE, 0.9, RiskLevel.HIGH, 0.8,
+                List.of(slide, risk)));
+
+        assertThat(a.regions()).singleElement().satisfies(r -> {
+            assertThat(r.kind()).isEqualTo(RegionKind.LANDSLIDE);
+            assertThat(r.label()).isEqualTo("Rãnh xói bên trái");
+        });
+        assertThat(a.level()).isEqualTo(RiskLevel.HIGH);
     }
 
     @Test
