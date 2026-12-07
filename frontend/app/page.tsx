@@ -16,7 +16,7 @@ import TiltCard from "@/components/TiltCard";
 import { RISK_META, RISK_ORDER } from "@/lib/riskLevels";
 
 const STEPS = [
-  { icon: Upload, title: "Tải ảnh lên", text: "Ảnh chụp mặt đất, flycam hoặc vệ tinh — kéo thả trực tiếp từ máy tính." },
+  { icon: Upload, title: "Tải ảnh lên", text: "Ảnh chụp mặt đất, flycam hoặc vệ tinh — có thể kèm ảnh cùng nơi lúc chưa sạt lở để đối chiếu." },
   { icon: Brain, title: "AI phân tích", text: "Mô hình học sâu phân đoạn từng điểm ảnh để nhận diện đất đá bị dịch chuyển." },
   { icon: ScanSearch, title: "Khoanh vùng & kết luận", text: "Vùng sạt lở được khoanh đỏ, kèm mức độ nguy hiểm và khuyến nghị xử lý." },
 ];

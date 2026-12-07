@@ -7,6 +7,7 @@ import { USING_MOCK, analyzeImage } from "@/lib/api";
 import { loadImage } from "@/lib/mockAnalyze";
 import { renderAnnotated } from "@/lib/annotate";
 import UploadDropzone from "./UploadDropzone";
+import BeforeImageSlot from "./BeforeImageSlot";
 import AnalysisProgress from "./AnalysisProgress";
 import ResultViewer from "./ResultViewer";
 import RiskSummary from "./RiskSummary";
@@ -49,14 +50,34 @@ export default function AnalyzeClient() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [beforeFile, setBeforeFile] = useState<File | null>(null);
+  const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
   const urlRef = useRef<string | null>(null);
+  const beforeUrlRef = useRef<string | null>(null);
 
   useEffect(
     () => () => {
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      if (beforeUrlRef.current) URL.revokeObjectURL(beforeUrlRef.current);
     },
     [],
   );
+
+  function selectBefore(f: File) {
+    if (beforeUrlRef.current) URL.revokeObjectURL(beforeUrlRef.current);
+    const u = URL.createObjectURL(f);
+    beforeUrlRef.current = u;
+    setBeforeFile(f);
+    setBeforeUrl(u);
+    setError(null);
+  }
+
+  function clearBefore() {
+    if (beforeUrlRef.current) URL.revokeObjectURL(beforeUrlRef.current);
+    beforeUrlRef.current = null;
+    setBeforeFile(null);
+    setBeforeUrl(null);
+  }
 
   function selectFile(f: File) {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -74,6 +95,7 @@ export default function AnalyzeClient() {
     urlRef.current = null;
     setFile(null);
     setUrl(null);
+    clearBefore();
     setResult(null);
     setError(null);
     setActiveId(null);
@@ -154,9 +176,26 @@ export default function AnalyzeClient() {
       {stage === "ready" && url && file && (
         <div className="grid animate-fade-up gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div className="glass ring-gradient relative grid place-items-center overflow-hidden rounded-[2rem] p-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={file.name} className="max-h-[64vh] max-w-full rounded-2xl" />
-            <div className="hud-corners pointer-events-none absolute inset-5" />
+            {beforeUrl && beforeFile ? (
+              <div className="grid w-full gap-4 sm:grid-cols-2">
+                {[
+                  { src: beforeUrl, name: beforeFile.name, label: "Ảnh 1 · Trước khi sạt lở" },
+                  { src: url, name: file.name, label: "Ảnh 2 · Hiện tại (AI phân tích)" },
+                ].map((p) => (
+                  <figure key={p.label} className="flex flex-col items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.src} alt={p.name} className="max-h-[56vh] max-w-full rounded-2xl" />
+                    <figcaption className="text-xs font-medium text-zinc-400">{p.label}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt={file.name} className="max-h-[64vh] max-w-full rounded-2xl" />
+                <div className="hud-corners pointer-events-none absolute inset-5" />
+              </>
+            )}
           </div>
           <div className="glass flex flex-col gap-5 rounded-[2rem] p-7">
             <div className="flex items-start gap-3">
@@ -165,12 +204,13 @@ export default function AnalyzeClient() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{file.name}</p>
-                <p className="text-sm text-zinc-500">{(file.size / 1024).toFixed(0)} KB · sẵn sàng phân tích</p>
+                <p className="text-sm text-zinc-500">{(file.size / 1024).toFixed(0)} KB · ảnh hiện tại, sẵn sàng phân tích</p>
               </div>
               <button onClick={reset} aria-label="Bỏ ảnh" className="rounded-full p-2 text-zinc-500 transition hover:bg-white/5 hover:text-white">
                 <X className="size-5" />
               </button>
             </div>
+            <BeforeImageSlot file={beforeFile} url={beforeUrl} onFile={selectBefore} onClear={clearBefore} onError={setError} />
             <div className="space-y-3 rounded-2xl bg-black/30 p-5 text-sm text-zinc-400 ring-1 ring-white/5">
               <p className="font-medium text-zinc-200">AI sẽ thực hiện:</p>
               {["Phân đoạn ảnh tìm vùng đất đá bị bóc lộ, dịch chuyển", "Khoanh đỏ từng vùng kèm độ tin cậy", "Đánh giá mức độ theo 5 cấp và đưa ra khuyến nghị", "Giải thích vì sao AI kết luận như vậy"].map((t) => (
@@ -191,7 +231,7 @@ export default function AnalyzeClient() {
 
       {stage === "done" && result && (
         <div className="grid animate-fade-up gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <ResultViewer result={result} activeId={activeId} onActive={setActiveId} />
+          <ResultViewer result={result} beforeUrl={beforeUrl} activeId={activeId} onActive={setActiveId} />
           <RiskSummary result={result} activeId={activeId} onActive={setActiveId} />
         </div>
       )}
