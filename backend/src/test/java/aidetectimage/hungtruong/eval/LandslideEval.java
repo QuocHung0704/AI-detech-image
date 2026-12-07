@@ -59,6 +59,10 @@ class LandslideEval {
         Path root = backend.getParent();
         Map<String, String> env = readEnv(backend.resolve(".env"));
         String provider = setting("eval.provider", "AI_PROVIDER", env, "groq");
+        String modelOverride = System.getProperty("eval.model", "");
+        if (!modelOverride.isBlank()) {
+            env.put(provider.equals("groq") ? "GROQ_MODEL" : "GEMINI_MODEL", modelOverride);
+        }
         String promptVersion = setting("eval.prompt", "AI_PROMPT_VERSION", env, Prompts.DEFAULT_VERSION);
         int runs = Integer.getInteger("eval.runs", 2);
         int pauseSeconds = Integer.getInteger("eval.pause", provider.equals("groq") ? 40 : 5);
@@ -70,7 +74,8 @@ class LandslideEval {
         List<Item> items = readDataset(root, only);
 
         String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"));
-        Path out = root.resolve("eval/runs").resolve(stamp + "_" + provider + "_" + promptVersion);
+        Path out = root.resolve("eval/runs").resolve(stamp + "_" + provider + "_" + promptVersion
+                + (modelOverride.isBlank() ? "" : "_" + modelOverride.replace('/', '-')));
         Files.createDirectories(out);
 
         RiskClassifier classifier = new RiskClassifier();
@@ -147,7 +152,7 @@ class LandslideEval {
                 return analyzer.analyze(bytes, mime);
             } catch (ApiException e) {
                 boolean retryable = "AI_QUOTA_EXCEEDED".equals(e.code()) || "AI_UNAVAILABLE".equals(e.code());
-                if (!retryable || attempt >= 3) {
+                if (!retryable || attempt >= Integer.getInteger("eval.attempts", 3)) {
                     throw e;
                 }
                 System.out.println("  " + e.code() + ", đợi 65s rồi thử lại");

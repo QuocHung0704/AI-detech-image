@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 public final class PolygonMath {
 
-    public static final double MIN_BOX_FILL = 0.35;
+    public static final double MIN_BOX_FILL = 0.15;
 
     private PolygonMath() {
     }

@@ -1,0 +1,62 @@
+{
+  "type": "OBJECT",
+  "properties": {
+    "verdict": {
+      "type": "STRING",
+      "enum": ["LANDSLIDE", "NO_LANDSLIDE", "UNCERTAIN", "NOT_APPLICABLE"]
+    },
+    "probability": { "type": "NUMBER" },
+    "regions": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "label": { "type": "STRING" },
+          "kind": { "type": "STRING", "enum": ["LANDSLIDE"] },
+          "bbox_2d": {
+            "type": "ARRAY",
+            "items": { "type": "INTEGER" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "polygon": {
+            "type": "ARRAY",
+            "items": {
+              "type": "ARRAY",
+              "items": { "type": "INTEGER" },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "confidence": { "type": "NUMBER" },
+          "reason": { "type": "STRING" }
+        },
+        "required": ["label", "kind", "bbox_2d", "polygon", "confidence", "reason"],
+        "propertyOrdering": ["label", "kind", "bbox_2d", "polygon", "confidence", "reason"]
+      }
+    },
+    "evidence": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "sign": { "type": "STRING" },
+          "detail": { "type": "STRING" },
+          "effect": { "type": "STRING", "enum": ["RAISES", "LOWERS"] },
+          "regionIndex": { "type": "INTEGER", "nullable": true }
+        },
+        "required": ["sign", "detail", "effect", "regionIndex"],
+        "propertyOrdering": ["sign", "detail", "effect", "regionIndex"]
+      }
+    },
+    "riskLevel": {
+      "type": "STRING",
+      "enum": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    },
+    "riskProbability": { "type": "NUMBER" },
+    "explanation": { "type": "STRING" },
+    "imageNotes": { "type": "STRING" }
+  },
+  "required": ["verdict", "probability", "regions", "evidence", "riskLevel", "riskProbability", "explanation", "imageNotes"],
+  "propertyOrdering": ["imageNotes", "verdict", "probability", "regions", "evidence", "riskLevel", "riskProbability", "explanation"]
+}

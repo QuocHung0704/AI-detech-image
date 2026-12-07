@@ -54,11 +54,11 @@ app:
   ai:
     provider: ${AI_PROVIDER:fake}
     fallback-provider: ${AI_FALLBACK_PROVIDER:}
-    prompt-version: ${AI_PROMPT_VERSION:landslide-v4}
+    prompt-version: ${AI_PROMPT_VERSION:landslide-v5}
     gemini:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.5-flash}
-      timeout: 75s
+      timeout: 110s
     groq:
       api-key: ${GROQ_API_KEY:}
       model: ${GROQ_MODEL:qwen/qwen3.8-27b}
