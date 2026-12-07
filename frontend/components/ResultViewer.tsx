@@ -1,33 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { Image as ImageIcon, ScanSearch } from "lucide-react";
+import { History, Image as ImageIcon, ScanSearch } from "lucide-react";
 import type { AnalysisResult, RegionKind } from "@/lib/types";
 import { REGION_KINDS, regionKind } from "@/lib/riskLevels";
 
 interface Props {
   result: AnalysisResult;
+  /** Ảnh trước khi sạt lở (bản xem trước trên máy), có thì hiện thêm tab "Ảnh trước" */
+  beforeUrl?: string | null;
   activeId: number | null;
   onActive: (id: number | null) => void;
 }
 
-type View = "original" | "overlay";
+type View = "before" | "original" | "overlay";
 
-const TABS: { id: View; label: string; icon: typeof ImageIcon }[] = [
-  { id: "original", label: "Ảnh gốc", icon: ImageIcon },
-  { id: "overlay", label: "Khoanh vùng", icon: ScanSearch },
-];
-
-export default function ResultViewer({ result, activeId, onActive }: Props) {
+export default function ResultViewer({ result, beforeUrl, activeId, onActive }: Props) {
   const [view, setView] = useState<View>("overlay");
   const [opacity, setOpacity] = useState(30);
+  const tabs: { id: View; label: string; icon: typeof ImageIcon }[] = [
+    ...(beforeUrl ? [{ id: "before" as const, label: "Ảnh trước", icon: History }] : []),
+    { id: "original", label: beforeUrl ? "Ảnh hiện tại" : "Ảnh gốc", icon: ImageIcon },
+    { id: "overlay", label: "Khoanh vùng", icon: ScanSearch },
+  ];
+  const showBefore = view === "before" && !!beforeUrl;
   const kinds = (Object.keys(REGION_KINDS) as RegionKind[]).filter((k) => result.regions.some((r) => regionKind(r) === k));
 
   return (
     <div className="glass ring-gradient self-start overflow-hidden rounded-[2rem] lg:sticky lg:top-24">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 px-4 py-3">
         <div className="flex rounded-full bg-black/40 p-1 text-sm ring-1 ring-white/5">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setView(t.id)}
@@ -54,7 +57,16 @@ export default function ResultViewer({ result, activeId, onActive }: Props) {
       <div className="grid place-items-center bg-black/40 p-3 sm:p-5">
         <div className="relative inline-block max-w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={result.imageUrl} alt={result.fileName} className="block max-h-[64vh] max-w-full rounded-2xl" />
+          <img
+            src={showBefore ? beforeUrl : result.imageUrl}
+            alt={showBefore ? "Ảnh trước khi sạt lở" : result.fileName}
+            className="block max-h-[64vh] max-w-full rounded-2xl"
+          />
+          {showBefore && (
+            <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-cyan-200 ring-1 ring-cyan-400/30">
+              Trước khi sạt lở
+            </span>
+          )}
           {view === "overlay" && (
             <>
               <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">

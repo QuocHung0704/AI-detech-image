@@ -3,15 +3,13 @@
 import { useRef, useState } from "react";
 import { ImagePlus, UploadCloud } from "lucide-react";
 import TiltCard from "./TiltCard";
+import { ACCEPT, MAX_MB, checkImage } from "@/lib/imageFile";
 
 export const SAMPLES = [
   { src: "/samples/mud-creek.jpg", name: "mud-creek-flycam.jpg", title: "Sạt lở sườn núi ven biển", tag: "Flycam" },
   { src: "/samples/dharan-nepal.jpg", name: "suon-doi-rung.jpg", title: "Sườn đồi rừng nhiệt đới", tag: "Mặt đất" },
   { src: "/samples/western-ghats.jpg", name: "dat-da-do-xuong.jpg", title: "Đất đá đổ sau mưa lớn", tag: "Hiện trường" },
 ];
-
-const MAX_MB = 10;
-const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 
 export default function UploadDropzone({ onFile }: { onFile: (file: File) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -20,8 +18,8 @@ export default function UploadDropzone({ onFile }: { onFile: (file: File) => voi
 
   function accept(file?: File) {
     if (!file) return;
-    if (!ACCEPT.includes(file.type)) return setError("Định dạng không hỗ trợ. Vui lòng chọn ảnh JPG, PNG hoặc WebP.");
-    if (file.size > MAX_MB * 1024 * 1024) return setError(`Ảnh vượt quá ${MAX_MB}MB. Vui lòng chọn ảnh nhỏ hơn.`);
+    const problem = checkImage(file);
+    if (problem) return setError(problem);
     setError(null);
     onFile(file);
   }
