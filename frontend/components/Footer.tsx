@@ -10,10 +10,6 @@ export default function Footer() {
           </span>
           <p>© 2026 GeoGuard AI · Hệ thống cảnh báo sạt lở đất bằng trí tuệ nhân tạo</p>
         </div>
-        <p className="inline-flex items-center gap-2 self-start rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1 text-xs text-amber-200 sm:self-auto">
-          <span className="size-1.5 rounded-full bg-amber-300" />
-          Bản demo giao diện — kết quả AI đang được mô phỏng
-        </p>
       </div>
     </footer>
   );

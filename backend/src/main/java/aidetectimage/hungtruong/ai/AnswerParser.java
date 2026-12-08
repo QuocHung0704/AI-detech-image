@@ -104,10 +104,9 @@ public class AnswerParser {
     private static List<AiRegion> regions(JsonNode node, double width, double height) {
         List<AiRegion> out = new ArrayList<>();
         for (JsonNode r : node) {
-            List<double[]> points = new ArrayList<>();
-            for (JsonNode p : r.path("polygon")) {
-                addPoint(points, number(p.path(0)), number(p.path(1)), width, height);
-            }
+            boolean yFirst = r.has("box_2d");
+            double[] box = yFirst ? box(r.path("box_2d"), width, height, true) : box(r.path("bbox_2d"), width, height, false);
+            List<double[]> points = polygon(r.path("polygon"), yFirst, box, width, height);
             for (JsonNode p : r.path("points")) {
                 addPoint(points, number(p.path("x")), number(p.path("y")), width, height);
             }
@@ -118,9 +117,36 @@ public class AnswerParser {
                     points.toArray(double[][]::new),
                     number(r.path("confidence")),
                     text(r.path("reason")),
-                    box(r.path("bbox_2d"), width, height)));
+                    box));
         }
         return out;
+    }
+
+    private static List<double[]> polygon(JsonNode node, boolean yFirst, double[] box, double width, double height) {
+        List<double[]> declared = new ArrayList<>();
+        List<double[]> swapped = new ArrayList<>();
+        for (JsonNode p : node) {
+            double a = number(p.path(0));
+            double b = number(p.path(1));
+            addPoint(declared, yFirst ? b : a, yFirst ? a : b, width, height);
+            addPoint(swapped, yFirst ? a : b, yFirst ? b : a, width, height);
+        }
+        if (box != null && insideCount(swapped, box) > insideCount(declared, box)) {
+            return swapped;
+        }
+        return declared;
+    }
+
+    private static int insideCount(List<double[]> points, double[] box) {
+        double tolerance = 0.02;
+        int count = 0;
+        for (double[] p : points) {
+            if (p[0] >= box[0] - tolerance && p[0] <= box[2] + tolerance
+                    && p[1] >= box[1] - tolerance && p[1] <= box[3] + tolerance) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static void addPoint(List<double[]> points, double x, double y, double width, double height) {
@@ -129,14 +155,14 @@ public class AnswerParser {
         }
     }
 
-    private static double[] box(JsonNode node, double width, double height) {
+    private static double[] box(JsonNode node, double width, double height, boolean yFirst) {
         if (!node.isArray() || node.size() != 4) {
             return null;
         }
-        double x1 = number(node.path(0));
-        double y1 = number(node.path(1));
-        double x2 = number(node.path(2));
-        double y2 = number(node.path(3));
+        double x1 = number(node.path(yFirst ? 1 : 0));
+        double y1 = number(node.path(yFirst ? 0 : 1));
+        double x2 = number(node.path(yFirst ? 3 : 2));
+        double y2 = number(node.path(yFirst ? 2 : 3));
         if (!Double.isFinite(x1) || !Double.isFinite(y1) || !Double.isFinite(x2) || !Double.isFinite(y2)) {
             return null;
         }

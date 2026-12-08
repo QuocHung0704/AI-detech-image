@@ -28,6 +28,7 @@ public class GeminiAnalyzer implements VisionAnalyzer {
     private final Duration retryDelay;
     private final Prompts prompts;
     private final String prompt;
+    private final String userText;
     private final JsonNode schema;
 
     public GeminiAnalyzer(AppProperties props, ObjectMapper mapper) {
@@ -50,6 +51,7 @@ public class GeminiAnalyzer implements VisionAnalyzer {
         this.retryDelay = retryDelay;
         this.prompts = prompts;
         this.prompt = prompts.system();
+        this.userText = prompts.geminiUserText();
         this.schema = mapper.readTree(prompts.geminiSchema());
     }
 
@@ -68,7 +70,7 @@ public class GeminiAnalyzer implements VisionAnalyzer {
         parts.addObject().putObject("inlineData")
                 .put("mimeType", mimeType)
                 .put("data", Base64.getEncoder().encodeToString(image));
-        parts.addObject().put("text", Prompts.normalizedUserText());
+        parts.addObject().put("text", userText);
 
         ObjectNode config = req.putObject("generationConfig");
         config.put("temperature", 0.2);
