@@ -71,6 +71,24 @@ class GeminiAnalyzerTest {
     }
 
     @Test
+    void promptWithBox2dAsksForYFirstCoordinates() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://gemini.test");
+        MockRestServiceServer v6Server = MockRestServiceServer.bindTo(builder).build();
+        GeminiAnalyzer v6 = new GeminiAnalyzer(builder,
+                new AppProperties.Gemini("test-key", "gemini-3.5-flash", Duration.ofSeconds(5)),
+                new Prompts("landslide-v6"), JsonMapper.builder().build(), Duration.ZERO);
+        v6Server.expect(once(), requestTo(URL))
+                .andExpect(jsonPath("$.contents[0].parts[1].text").value(Matchers.containsString("[ymin, xmin, ymax, xmax]")))
+                .andExpect(jsonPath("$.generationConfig.responseSchema.properties.regions.items.properties.box_2d").exists())
+                .andExpect(jsonPath("$.generationConfig.responseSchema.properties.regions.items.properties.bbox_2d").doesNotExist())
+                .andRespond(withSuccess(ok(), MediaType.APPLICATION_JSON));
+
+        v6.analyze(IMAGE, "image/png");
+
+        v6Server.verify();
+    }
+
+    @Test
     void retriesOnceWhenOverloaded() {
         server.expect(once(), requestTo(URL)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         server.expect(once(), requestTo(URL)).andRespond(withSuccess(ok(), MediaType.APPLICATION_JSON));

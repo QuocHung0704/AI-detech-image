@@ -36,6 +36,38 @@ class AnswerParserTest {
     }
 
     @Test
+    void geminiBoxAndPointsAreReadYFirst() {
+        String answer = """
+                {"verdict":"LANDSLIDE","probability":0.9,
+                 "regions":[{"label":"r","kind":"LANDSLIDE","box_2d":[200,100,600,300],
+                   "polygon":[[200,100],[200,300],[600,300],[600,100]],"confidence":0.9,"reason":"x"}]}
+                """;
+
+        AiAnalysis.AiRegion r = parser.parse(answer, "gemini", "m", answer).regions().getFirst();
+
+        assertThat(r.box()).containsExactly(0.1, 0.2, 0.3, 0.6);
+        assertThat(r.polygon()[1]).containsExactly(0.3, 0.2);
+        assertThat(r.polygon()[2]).containsExactly(0.3, 0.6);
+    }
+
+    @Test
+    void polygonWrittenInOtherOrderThanBoxIsTurnedBackToFitTheBox() {
+        String answer = """
+                {"verdict":"LANDSLIDE","probability":0.9,
+                 "regions":[{"label":"r","box_2d":[200,100,600,300],
+                   "polygon":[[100,200],[300,200],[300,600],[100,600]]},
+                  {"label":"s","bbox_2d":[100,200,300,600],
+                   "polygon":[[200,100],[200,300],[600,300],[600,100]]}]}
+                """;
+
+        for (AiAnalysis.AiRegion r : parser.parse(answer, "gemini", "m", answer).regions()) {
+            assertThat(r.box()).containsExactly(0.1, 0.2, 0.3, 0.6);
+            assertThat(r.polygon()[1]).containsExactly(0.3, 0.2);
+            assertThat(r.polygon()[2]).containsExactly(0.3, 0.6);
+        }
+    }
+
+    @Test
     void olderAnswersWithoutPredictionStillParse() {
         String answer = """
                 {"verdict":"LANDSLIDE","probability":0.9,

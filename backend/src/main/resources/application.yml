@@ -54,7 +54,7 @@ app:
   ai:
     provider: ${AI_PROVIDER:fake}
     fallback-provider: ${AI_FALLBACK_PROVIDER:}
-    prompt-version: ${AI_PROMPT_VERSION:landslide-v5}
+    prompt-version: ${AI_PROMPT_VERSION:landslide-v6}
     gemini:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.5-flash}
